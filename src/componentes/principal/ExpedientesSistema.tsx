@@ -1,7 +1,6 @@
-import { useMemo, useState } from 'react'
-import { ArrowUpRight, FilePlus2, FileText, Search } from 'lucide-react'
+import { useMemo } from 'react'
+import { ArrowUpRight, FilePlus2, FileText } from 'lucide-react'
 import { calcularEstadoEntrega, etiquetaEstadoEntrega, etiquetaEstadoRevision } from '../../datos/estadosDocumentales'
-import { categoriasDocumentales } from '../../datos/expedientesJuridicos'
 import type { DocumentoJuridico, EntidadTerritorial, RolUsuario } from '../../tipos/modelosSistema'
 
 interface Props {
@@ -13,27 +12,15 @@ interface Props {
 }
 
 export function ExpedientesSistema({ documentos, entidades, rol, alAbrirDocumento, alSubirDocumento }: Props) {
-  const [buscar, setBuscar] = useState('')
-  const [categoria, setCategoria] = useState('')
-  const [ciudad, setCiudad] = useState('')
   const porId = useMemo(() => new Map(entidades.map((entidad) => [entidad.id, entidad])), [entidades])
   const filas = documentos.filter((documento) => {
     const entidad = porId.get(documento.entidadId)
-    const termino = `${documento.nombre} ${documento.responsable} ${entidad?.nombre ?? ''} ${entidad?.ciudad ?? ''}`.toLocaleLowerCase('es')
-    return (!buscar || termino.includes(buscar.toLocaleLowerCase('es')))
-      && (!categoria || documento.nombre === categoria)
-      && (!ciudad || entidad?.ciudad === ciudad)
-      && (rol === 'JEFE' || documento.responsable === 'Pepe' || entidad?.ciudad === 'El Alto')
+    return rol === 'JEFE' || documento.responsable === 'Pepe' || entidad?.ciudad === 'El Alto'
   })
 
   return (
     <main className="pagina-sistema pagina-expedientes">
       <div className="titulo-pagina"><div><h1>Expedientes jurídicos</h1><p>Seis categorías por institución. El plazo de entrega y la revisión se muestran por separado.</p></div><span className="total-registros">{filas.length} registros</span></div>
-      <div className="filtros-tabla-expedientes">
-        <label><Search size={16} /><input value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar institución, categoría o responsable" /></label>
-        <select value={categoria} onChange={(e) => setCategoria(e.target.value)}><option value="">Todas las categorías</option>{categoriasDocumentales.map((opcion) => <option key={opcion}>{opcion}</option>)}</select>
-        <select value={ciudad} onChange={(e) => setCiudad(e.target.value)}><option value="">La Paz y El Alto</option><option>La Paz</option><option>El Alto</option></select>
-      </div>
       <div className="tabla-expedientes-scroll"><table className="tabla-expedientes"><thead><tr><th>Institución</th><th>Categoría documental</th><th>Estado de entrega</th><th>Revisión</th><th>Plazo</th><th>Última subida</th><th>Responsable</th><th>Acción</th></tr></thead><tbody>
         {filas.map((documento) => {
           const entidad = porId.get(documento.entidadId)

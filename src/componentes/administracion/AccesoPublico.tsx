@@ -1,10 +1,14 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { ArrowDownLeft, ArrowRight, Eye, EyeOff, MapPinned, ShieldCheck } from 'lucide-react'
 import hospitalOscuro from '../../../RECURSOS/hospital-dark.svg'
 import hospitalClaro from '../../../RECURSOS/hospital-light.svg'
 import { MarcaAnimadaMetodista } from './MarcaAnimadaMetodista'
-import { MapaOrbital3D } from '../mapa/MapaOrbital3D'
 import type { EntidadTerritorial, TonoAtmosfera } from '../../tipos/modelosSistema'
+
+const MapaOrbital3D = lazy(async () => {
+  const modulo = await import('../mapa/MapaOrbital3D')
+  return { default: modulo.MapaOrbital3D }
+})
 
 interface Props {
   entidades: EntidadTerritorial[]
@@ -77,7 +81,9 @@ export function AccesoPublico({ entidades, entidadActiva, alSeleccionarEntidad, 
           <span className="portada-ubicacion">Iglesia Evangélica Metodista en Bolivia <i /> La Paz</span>
         </div>
         <div className={`explorador-publico ${modo === 'explorar' ? 'explorador-visible' : ''}`}>
-          <MapaOrbital3D entidades={entidades.filter((entidad) => entidad.latitud !== undefined && entidad.longitud !== undefined)} entidadActiva={entidadActiva} tono={tono} alSeleccionar={alSeleccionarEntidad} />
+          {modo === 'explorar' && <Suspense fallback={<div className="indicador-cargando-mapa"><span>CARGANDO MAPA</span></div>}>
+            <MapaOrbital3D entidades={entidades.filter((entidad) => entidad.latitud !== undefined && entidad.longitud !== undefined)} entidadActiva={entidadActiva} tono={tono} alSeleccionar={alSeleccionarEntidad} />
+          </Suspense>}
           <div className="mapa-publico-cabecera"><span>EXPLORACIÓN PÚBLICA</span><strong>La Paz · Bolivia</strong></div>
           {entidadActiva && <div className="ficha-publica"><MapPinned size={16} /><span><strong>{entidadActiva.nombre}</strong><small>{entidadActiva.ciudad} · {entidadActiva.direccion}{entidadActiva.ubicacionAproximada ? ' · Ubicación aproximada de demostración' : ''}</small></span><i>INVENTARIO</i></div>}
         </div>

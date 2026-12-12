@@ -38,6 +38,7 @@ const textoEjemplo = [
 export function VisorOcrTransformer({ documento, entidad, alCerrar, alGuardarCorrecciones, alObservar, alAprobar, alRetirarArchivo, puedeRevisar }: Props) {
   const [analizado, setAnalizado] = useState(false)
   const [pestanaDatos, setPestanaDatos] = useState<'transcripcion' | 'campos'>('campos')
+  const [vistaMovil, setVistaMovil] = useState<'original' | 'lectura' | 'informe'>('original')
   const [campos, setCampos] = useState<Record<string, string>>(documento.datosExtraidos ?? {})
   const [nota, setNota] = useState('')
   const [archivoLocal, setArchivoLocal] = useState<File | null>(null)
@@ -96,7 +97,12 @@ export function VisorOcrTransformer({ documento, entidad, alCerrar, alGuardarCor
             <button className="boton-icono" onClick={alCerrar} aria-label="Cerrar visor"><X size={19} /></button>
           </header>
           <div className="ocr-contenido">
-            <section className="ocr-original">
+            <nav className="ocr-pestanas-movil" aria-label="Secciones de revisión documental">
+              <button className={vistaMovil === 'original' ? 'activa' : ''} onClick={() => setVistaMovil('original')}><FileImage size={19} /><span>Original</span></button>
+              <button className={vistaMovil === 'lectura' ? 'activa' : ''} onClick={() => setVistaMovil('lectura')}><ScanLine size={19} /><span>Lectura y datos</span></button>
+              <button className={vistaMovil === 'informe' ? 'activa' : ''} onClick={() => setVistaMovil('informe')}><Printer size={19} /><span>Informe</span></button>
+            </nav>
+            <section className={`ocr-original ${vistaMovil === 'original' ? 'ocr-vista-movil-activa' : ''}`}>
               <div className="subtitulo-visor"><strong>Documento original</strong><span className="etiqueta-escaneo">{documento.esEjemplo ? 'EJEMPLO SIMULADO' : 'ARCHIVO ENTREGADO'}</span></div>
               <div className="marco-escaneo">
                 {urlArchivo && esImagen ? <img className="original-subido" src={urlArchivo} alt={`Original de ${documento.nombre}`} /> :
@@ -124,7 +130,7 @@ export function VisorOcrTransformer({ documento, entidad, alCerrar, alGuardarCor
                 {versionesAnteriores.slice().reverse().map((archivo) => <div key={archivo.clave}><span>{archivo.version} · {archivo.nombre}</span><small>{new Intl.DateTimeFormat('es-BO', { timeZone: 'America/La_Paz', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(archivo.fechaSubida))}{archivo.retirado ? ' · Retirado' : ''}</small></div>)}
               </div>}
             </section>
-            <section className="ocr-extraccion">
+            <section className={`ocr-extraccion ${vistaMovil === 'lectura' ? 'ocr-vista-movil-activa' : ''}`}>
               <div className="subtitulo-visor"><strong>Lectura y datos</strong><span className={hayExtraccion ? 'confianza-ner' : 'confianza-pendiente'}>{hayExtraccion ? <><Sparkles size={12} /> SIMULACIÓN</> : 'PENDIENTE'}</span></div>
               <div className={`pipeline-transformer ${hayExtraccion ? '' : 'pipeline-pendiente'}`}><span className="pipeline-icono"><Activity size={15} /></span><div><strong>{hayExtraccion ? 'Transformers · NER Jurídico' : 'Motor OCR / Transformers no conectado'}</strong><small>{hayExtraccion ? 'Ejemplo precargado · campos editables' : 'El archivo original no se interpreta ni se inventan resultados'}</small></div></div>
               <div className="pestanas-ocr"><button className={pestanaDatos === 'transcripcion' ? 'activa' : ''} onClick={() => setPestanaDatos('transcripcion')}>Transcripción</button><button className={pestanaDatos === 'campos' ? 'activa' : ''} onClick={() => setPestanaDatos('campos')}>Datos extraídos</button></div>
@@ -140,7 +146,9 @@ export function VisorOcrTransformer({ documento, entidad, alCerrar, alGuardarCor
                 <div><button className="boton-observar" onClick={() => alObservar(nota || 'Se requiere una revisión adicional del documento.')} disabled={!documento.archivo}>Solicitar corrección</button><button className="boton-aprobar" onClick={alAprobar} disabled={!documento.archivo}><Check size={14} /> Aprobar entrega</button></div>
               </div>}
             </section>
-            <InformeImprimible documento={documento} entidad={entidad} />
+            <div className={`ocr-informe ${vistaMovil === 'informe' ? 'ocr-vista-movil-activa' : ''}`}>
+              <InformeImprimible documento={documento} entidad={entidad} />
+            </div>
           </div>
         </motion.section>
       </motion.div>

@@ -18,13 +18,12 @@ export function MapaOrbital3D({ entidades, entidadActiva, tono, alSeleccionar, p
   const mapa = useRef<MapaLibre | null>(null)
   const marcadores = useRef<maplibregl.Marker[]>([])
   const callbackSeleccion = useRef(alSeleccionar)
-  const entidadesRef = useRef(entidades)
   const entidadActivaRef = useRef(entidadActiva)
   const [disponibilidad, setDisponibilidad] = useState<'cargando' | 'externo' | 'local'>('cargando')
   const [vueloEnCurso, setVueloEnCurso] = useState(false)
+  const [estiloListo, setEstiloListo] = useState(false)
 
   useEffect(() => { callbackSeleccion.current = alSeleccionar }, [alSeleccionar])
-  useEffect(() => { entidadesRef.current = entidades }, [entidades])
   useEffect(() => { entidadActivaRef.current = entidadActiva }, [entidadActiva])
 
   useEffect(() => {
@@ -43,7 +42,11 @@ export function MapaOrbital3D({ entidades, entidadActiva, tono, alSeleccionar, p
         zoom: 4.25,
         pitch: 48,
         bearing: -8,
-        maxPitch: 75,
+        maxPitch: 62,
+        maxTileCacheSize: 64,
+        maxTileCacheZoomLevels: 3,
+        fadeDuration: 0,
+        canvasContextAttributes: { antialias: false, preserveDrawingBuffer: false },
         attributionControl: false,
       })
     } catch {
@@ -52,28 +55,29 @@ export function MapaOrbital3D({ entidades, entidadActiva, tono, alSeleccionar, p
     }
     mapa.current = instancia
     instancia.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right')
-    let tiempoLimite = window.setTimeout(() => {
-      if (!instancia.isStyleLoaded() || !instancia.areTilesLoaded()) setDisponibilidad('local')
-    }, 6000)
+    let descartado = false
+    let tiempoLimite: number
+    const usarMapaLocal = () => {
+      if (descartado) return
+      descartado = true
+      window.clearTimeout(tiempoLimite)
+      setEstiloListo(false)
+      setDisponibilidad('local')
+      if (mapa.current === instancia) mapa.current = null
+      instancia.remove()
+    }
+    tiempoLimite = window.setTimeout(() => {
+      if (!instancia.isStyleLoaded() || !instancia.areTilesLoaded()) usarMapaLocal()
+    }, 3500)
     instancia.on('load', () => {
+      if (descartado) return
       window.clearTimeout(tiempoLimite)
       setDisponibilidad('externo')
+      setEstiloListo(true)
       tiempoLimite = window.setTimeout(() => {
-        if (!instancia.areTilesLoaded()) setDisponibilidad('local')
-      }, 6000)
+        if (!instancia.areTilesLoaded()) usarMapaLocal()
+      }, 3500)
       instancia.resize()
-      marcadores.current.forEach((marcador) => marcador.remove())
-      marcadores.current = entidadesRef.current.filter(tieneCoordenadas).map((entidad, indice) => {
-        const elemento = document.createElement('button')
-        elemento.type = 'button'
-        elemento.className = `marcador-mapa ${entidadActivaRef.current?.id === entidad.id ? 'marcador-activo' : ''}`
-        elemento.setAttribute('aria-label', `Abrir ${entidad.nombre}`)
-        elemento.innerHTML = `<span class="marcador-anillo"></span><span class="marcador-numero">${String(indice + 1).padStart(2, '0')}</span>`
-        elemento.addEventListener('click', () => callbackSeleccion.current(entidad))
-        return new maplibregl.Marker({ element: elemento, anchor: 'center' })
-          .setLngLat([entidad.longitud, entidad.latitud])
-          .addTo(instancia)
-      })
       instancia.on('idle', () => {
         window.clearTimeout(tiempoLimite)
         setDisponibilidad('externo')
@@ -94,9 +98,10 @@ export function MapaOrbital3D({ entidades, entidadActiva, tono, alSeleccionar, p
     })
     instancia.on('moveend', () => setVueloEnCurso(false))
     instancia.on('error', () => {
-      if (!instancia.isStyleLoaded()) setDisponibilidad('local')
+      if (!instancia.isStyleLoaded()) usarMapaLocal()
     })
     return () => {
+      descartado = true
       window.clearTimeout(tiempoLimite)
       marcadores.current.forEach((marcador) => marcador.remove())
       instancia.remove()
@@ -108,7 +113,7 @@ export function MapaOrbital3D({ entidades, entidadActiva, tono, alSeleccionar, p
 
   useEffect(() => {
     const instancia = mapa.current
-    if (!instancia || !instancia.isStyleLoaded()) return
+    if (!instancia || !estiloListo || !instancia.isStyleLoaded()) return
     marcadores.current.forEach((marcador) => marcador.remove())
     marcadores.current = entidades.filter(tieneCoordenadas).map((entidad, indice) => {
       const elemento = document.createElement('button')
@@ -119,7 +124,11 @@ export function MapaOrbital3D({ entidades, entidadActiva, tono, alSeleccionar, p
       elemento.addEventListener('click', () => callbackSeleccion.current(entidad))
       return new maplibregl.Marker({ element: elemento, anchor: 'center' }).setLngLat([entidad.longitud, entidad.latitud]).addTo(instancia)
     })
-  }, [entidades, entidadActiva])
+    return () => {
+      marcadores.current.forEach((marcador) => marcador.remove())
+      marcadores.current = []
+    }
+  }, [entidades, entidadActiva, estiloListo])
 
   useEffect(() => {
     if (!mapa.current || !entidadActiva || !tieneCoordenadas(entidadActiva)) return

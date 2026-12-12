@@ -1,6 +1,8 @@
-import { BarChart3, FileBarChart2, FileText, FolderClosed, Home, LogOut, MapPin, Moon, Sun, UserRound, UsersRound } from 'lucide-react'
-import { MarcaAnimadaMetodista } from './MarcaAnimadaMetodista'
-import type { PaginaSistema, RolUsuario } from '../../tipos/modelosSistema'
+import { ArrowLeft, Bell, ChevronRight, FileSearch, LogOut, Menu, Moon, Search, SlidersHorizontal, Sun, X } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { buscarDocumentos, buscarEntidades, departamentoDe, etiquetasFiltro, tiposDocumentoFiltro, tiposInstitucionFiltro } from '../../datos/filtrosSistema'
+import type { FiltrosSistema } from '../../datos/filtrosSistema'
+import type { DocumentoJuridico, EntidadTerritorial, PaginaSistema, RolUsuario, UsuarioDistrito } from '../../tipos/modelosSistema'
 
 interface Props {
   rol: RolUsuario
@@ -8,56 +10,136 @@ interface Props {
   hora: string
   pagina: PaginaSistema
   tema: 'claro' | 'oscuro'
+  consulta: string
+  filtros: FiltrosSistema
+  entidadActiva: EntidadTerritorial | null
+  entidades: EntidadTerritorial[]
+  documentos: DocumentoJuridico[]
+  usuarios: UsuarioDistrito[]
+  alCambiarConsulta: (consulta: string) => void
+  alCambiarFiltros: (filtros: FiltrosSistema) => void
+  alLimpiarFiltros: () => void
   alCambiarPagina: (pagina: PaginaSistema) => void
   alCambiarTema: () => void
   alCerrarSesion: () => void
+  alVolver: () => void
+  alSeleccionarEntidad: (entidad: EntidadTerritorial) => void
+  alAbrirDocumento: (documento: DocumentoJuridico) => void
+  alAlternarMenu: () => void
 }
 
-const enlaces: { id: PaginaSistema; titulo: string; soloJefe?: boolean }[] = [
-  { id: 'inicio', titulo: 'Inicio' },
-  { id: 'territorio', titulo: 'Territorio y distritos' },
-  { id: 'expedientes', titulo: 'Expedientes' },
-  { id: 'trazabilidad', titulo: 'Trazabilidad' },
-  { id: 'usuarios', titulo: 'Usuarios', soloJefe: true },
-  { id: 'informes', titulo: 'Informes', soloJefe: true },
-  { id: 'estadisticas', titulo: 'Estadísticas', soloJefe: true },
-  { id: 'perfil', titulo: 'Mi perfil' },
-]
-
-const iconosEnlace = {
-  inicio: Home,
-  territorio: MapPin,
-  expedientes: FolderClosed,
-  trazabilidad: FileText,
-  usuarios: UsersRound,
-  informes: FileBarChart2,
-  estadisticas: BarChart3,
-  perfil: UserRound,
+const titulosPagina: Record<PaginaSistema, string> = {
+  inicio: 'Resumen ejecutivo',
+  territorio: 'Mapa territorial',
+  expedientes: 'Expedientes jurídicos',
+  trazabilidad: 'Trazabilidad documental',
+  usuarios: 'Usuarios y asignaciones',
+  informes: 'Informes',
+  estadisticas: 'Estadísticas',
+  perfil: 'Mi perfil',
 }
 
-export function BarraSuperiorInstitucional({ rol, nombre, hora, pagina, tema, alCambiarPagina, alCambiarTema, alCerrarSesion }: Props) {
+export function BarraSuperiorInstitucional({
+  rol, nombre, hora, pagina, tema, consulta, filtros, entidadActiva, entidades, documentos, usuarios,
+  alCambiarConsulta, alCambiarFiltros, alLimpiarFiltros, alCambiarPagina, alCambiarTema, alCerrarSesion,
+  alVolver, alSeleccionarEntidad, alAbrirDocumento, alAlternarMenu,
+}: Props) {
+  const [mostrarFiltros, setMostrarFiltros] = useState(false)
+  const [busquedaAbierta, setBusquedaAbierta] = useState(false)
+  const entidadesPorId = useMemo(() => new Map(entidades.map((entidad) => [entidad.id, entidad])), [entidades])
+  const texto = consulta.trim()
+  const coincidenciasEntidades = useMemo(() => buscarEntidades(entidades, documentos, filtros, texto).slice(0, 5), [entidades, documentos, filtros, texto])
+  const coincidenciasDocumentos = useMemo(() => buscarDocumentos(documentos, entidadesPorId, filtros, texto).slice(0, 5), [documentos, entidadesPorId, filtros, texto])
+  const filtrosActivos = etiquetasFiltro(filtros, usuarios, entidades)
+  const mostrarResultados = busquedaAbierta && (Boolean(texto) || filtrosActivos.length > 0)
+  const departamentos = Array.from(new Set(entidades.map(departamentoDe).filter(Boolean))).sort()
+  const ciudades = Array.from(new Set(entidades.map((entidad) => entidad.ciudad))).sort()
+  const distritos = Array.from(new Set(entidades.map((entidad) => entidad.distritoEclesiastico).filter((distrito): distrito is string => Boolean(distrito)))).sort()
+  const ruta = pagina === 'territorio' && entidadActiva ? ['Territorio', entidadActiva.ciudad, entidadActiva.nombre] : ['Inicio', titulosPagina[pagina]]
+
+  function cambiarFiltro<K extends keyof FiltrosSistema>(campo: K, valor: FiltrosSistema[K]) {
+    alCambiarFiltros({ ...filtros, [campo]: valor })
+    setBusquedaAbierta(true)
+  }
+
+  function abrirEntidad(entidad: EntidadTerritorial) {
+    alSeleccionarEntidad(entidad)
+    alCambiarPagina('territorio')
+    alCambiarConsulta('')
+    setBusquedaAbierta(false)
+  }
+
+  function abrirDocumento(documento: DocumentoJuridico) {
+    alAbrirDocumento(documento)
+    alCambiarConsulta('')
+    setBusquedaAbierta(false)
+  }
+
   return (
     <header className="barra-institucional">
-      <a className="marca-app" href="#" onClick={(evento) => { evento.preventDefault(); alCambiarPagina('inicio') }} aria-label="Ir al inicio del Sistema Jurídico Patrimonial">
-        <MarcaAnimadaMetodista clase="logo-marca-app" />
-        <span><strong>Patrimonio IEMB</strong><small>La Paz · Gestión jurídica</small></span>
-      </a>
-      <nav className="navegacion-principal" aria-label="Navegación institucional">
-        {enlaces.filter((enlace) => !enlace.soloJefe || rol === 'JEFE').map((enlace) => {
-          const Icono = iconosEnlace[enlace.id]
-          return <button key={enlace.id} className={pagina === enlace.id ? 'navegacion-activa' : ''} onClick={() => alCambiarPagina(enlace.id)} aria-current={pagina === enlace.id ? 'page' : undefined}>
-            <Icono size={17} aria-hidden="true" /><span>{enlace.titulo}</span>
+      <div className="barra-principal">
+        <div className="barra-ruta">
+          <button className="boton-menu-movil" onClick={alAlternarMenu} aria-label="Abrir navegación"><Menu size={21} /></button>
+          {pagina !== 'inicio' && <button className="boton-volver-ruta" onClick={alVolver} aria-label="Volver a la página anterior"><ArrowLeft size={19} /></button>}
+          <nav className="migas-pan" aria-label="Ruta de navegación">
+            {ruta.map((parte, indice) => <span key={`${parte}-${indice}`} className={indice === ruta.length - 1 ? 'miga-actual' : ''}>{indice > 0 && <ChevronRight size={15} />}{parte}</span>)}
+          </nav>
+        </div>
+        <div className="perfil-app">
+          <button className="alertas-app" onClick={() => alCambiarPagina('trazabilidad')} aria-label="Consultar actividad reciente"><Bell size={19} /><i /></button>
+          <span className="reloj-app">{hora} <small>BOT</small></span>
+          <button className="tema-app" onClick={alCambiarTema} aria-label={`Cambiar a tema ${tema === 'oscuro' ? 'claro' : 'oscuro'}`}>
+            {tema === 'oscuro' ? <Sun size={16} /> : <Moon size={16} />}
           </button>
-        })}
-      </nav>
-      <div className="perfil-app">
-        <span className="reloj-app">{hora} <small>BOT</small></span>
-        <button className="tema-app" onClick={alCambiarTema} aria-label={`Cambiar a tema ${tema === 'oscuro' ? 'claro' : 'oscuro'}`}>
-          {tema === 'oscuro' ? <Sun size={16} /> : <Moon size={16} />}
-        </button>
-        <span className="avatar-app">{nombre.split(' ').map((parte) => parte[0]).slice(0, 2).join('').toLocaleUpperCase('es')}</span>
-        <span className="perfil-app-nombre"><strong>{nombre}</strong><small>{rol === 'JEFE' ? 'Jefe · Administración' : 'Encargado · El Alto'}</small></span>
-        <button className="salir-app" onClick={alCerrarSesion} aria-label="Cerrar sesión"><LogOut size={15} /></button>
+          <button className="perfil-app-boton" onClick={() => alCambiarPagina('perfil')} aria-label={`Abrir perfil de ${nombre}`}>
+            <span className="avatar-app">{nombre.split(' ').map((parte) => parte[0]).slice(0, 2).join('').toLocaleUpperCase('es')}</span>
+            <span className="perfil-app-nombre"><strong>{nombre}</strong><small>{rol === 'JEFE' ? 'ADMINISTRADOR' : 'ENCARGADO'} · {hora} BOT</small></span>
+          </button>
+          <button className="salir-app" onClick={alCerrarSesion} aria-label="Cerrar sesión"><LogOut size={15} /></button>
+        </div>
+      </div>
+
+      <div className="barra-segundo-bloque">
+        <div className="busqueda-global">
+          <Search size={19} aria-hidden="true" />
+          <input
+            value={consulta}
+            onFocus={() => setBusquedaAbierta(true)}
+            onChange={(evento) => { alCambiarConsulta(evento.target.value); setBusquedaAbierta(true) }}
+            onKeyDown={(evento) => {
+              if (evento.key === 'Escape') setBusquedaAbierta(false)
+              if (evento.key === 'Enter' && coincidenciasEntidades[0]) abrirEntidad(coincidenciasEntidades[0])
+            }}
+            placeholder="Buscar institución, documento o encargado"
+            aria-label="Buscar institución, documento o encargado"
+          />
+          {consulta && <button className="limpiar-busqueda-global" onClick={() => alCambiarConsulta('')} aria-label="Limpiar búsqueda"><X size={16} /></button>}
+          <button className={`boton-filtros-globales ${mostrarFiltros ? 'filtros-abiertos' : ''}`} onClick={() => setMostrarFiltros((actual) => !actual)} aria-expanded={mostrarFiltros}>
+            <SlidersHorizontal size={17} /> FILTROS{filtrosActivos.length > 0 && <span>{filtrosActivos.length}</span>}
+          </button>
+          {mostrarResultados && <div className="resultados-globales">
+            {coincidenciasEntidades.length > 0 && <section><h2>INSTITUCIONES</h2>{coincidenciasEntidades.map((entidad) => <button key={entidad.id} onClick={() => abrirEntidad(entidad)}><strong>{entidad.nombre}</strong><small>{entidad.ciudad} · {entidad.categoria}</small></button>)}</section>}
+            {coincidenciasDocumentos.length > 0 && <section><h2>DOCUMENTOS</h2>{coincidenciasDocumentos.map((documento) => <button key={documento.id} onClick={() => abrirDocumento(documento)}><strong>{documento.nombre}</strong><small>{entidadesPorId.get(documento.entidadId)?.nombre ?? 'Institución'} · {documento.responsable}</small></button>)}</section>}
+            {filtros.tipoDocumento === 'Informes' && rol === 'JEFE' && <section><h2>INFORMES</h2><button onClick={() => { alCambiarPagina('informes'); setBusquedaAbierta(false) }}><strong>Informes jurídicos</strong><small>Consulta e impresión oficial</small></button></section>}
+            {coincidenciasEntidades.length === 0 && coincidenciasDocumentos.length === 0 && !(filtros.tipoDocumento === 'Informes' && rol === 'JEFE') && <p>No hay resultados para los filtros seleccionados.</p>}
+          </div>}
+        </div>
+        {mostrarFiltros && <div className="filtros-globales" aria-label="Filtros de búsqueda">
+          <label>FECHA DESDE<input type="date" value={filtros.desde} onChange={(evento) => cambiarFiltro('desde', evento.target.value)} /></label>
+          <label>FECHA HASTA<input type="date" value={filtros.hasta} onChange={(evento) => cambiarFiltro('hasta', evento.target.value)} /></label>
+          <label>TIPO DOCUMENTAL<select value={filtros.tipoDocumento} onChange={(evento) => cambiarFiltro('tipoDocumento', evento.target.value)}><option value="">Todos</option>{tiposDocumentoFiltro.map((tipo) => <option key={tipo}>{tipo}</option>)}</select></label>
+          <label>DEPARTAMENTO<select value={filtros.departamento} onChange={(evento) => cambiarFiltro('departamento', evento.target.value)}><option value="">Todos</option>{departamentos.map((departamento) => <option key={departamento}>{departamento}</option>)}</select></label>
+          <label>CIUDAD<select value={filtros.ciudad} onChange={(evento) => cambiarFiltro('ciudad', evento.target.value)}><option value="">Todas</option>{ciudades.map((ciudad) => <option key={ciudad}>{ciudad}</option>)}</select></label>
+          <label>INSTITUCIÓN<select value={filtros.institucionId} onChange={(evento) => cambiarFiltro('institucionId', evento.target.value)}><option value="">Todas</option>{entidades.map((entidad) => <option key={entidad.id} value={entidad.id}>{entidad.nombre} · {entidad.ciudad}</option>)}</select></label>
+          <label>CATEGORÍA<select value={filtros.tipoInstitucion} onChange={(evento) => cambiarFiltro('tipoInstitucion', evento.target.value)}><option value="">Todas</option>{tiposInstitucionFiltro.map((tipo) => <option key={tipo}>{tipo}</option>)}</select></label>
+          <label>RESPONSABLE<select value={filtros.responsable} onChange={(evento) => cambiarFiltro('responsable', evento.target.value)}><option value="">Todos</option>{usuarios.map((usuario) => <option key={usuario.id} value={usuario.nombre}>{usuario.nombre}</option>)}</select></label>
+          <label>DISTRITO ECLESIÁSTICO<select value={filtros.distrito} onChange={(evento) => cambiarFiltro('distrito', evento.target.value)}><option value="">Todos</option>{distritos.map((distrito) => <option key={distrito}>{distrito}</option>)}</select></label>
+          <div className="filtros-globales-pie">
+            <span>{filtrosActivos.length ? `${filtrosActivos.length} FILTROS ACTIVOS` : 'SIN FILTROS ACTIVOS'}</span>
+            {rol === 'JEFE' && filtros.tipoDocumento === 'Informes' && <button onClick={() => { alCambiarPagina('informes'); setMostrarFiltros(false) }}><FileSearch size={15} /> ABRIR INFORMES</button>}
+            <button onClick={alLimpiarFiltros}><X size={15} /> LIMPIAR FILTROS</button>
+          </div>
+        </div>}
       </div>
     </header>
   )

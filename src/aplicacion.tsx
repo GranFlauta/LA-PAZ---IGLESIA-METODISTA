@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
-import { ArrowLeft, ArrowRight, BarChart3, Building2, FileText, History, MapPin, Maximize2, Minimize2, Printer, ShieldCheck, UsersRound } from 'lucide-react'
+import { ArrowRight, BarChart3, Building2, ChevronDown, ChevronUp, FileText, History, Printer, ShieldCheck, UsersRound } from 'lucide-react'
 import { entidadesLaPaz } from './datos/territoriosBolivia'
 import { inventarioInstitucionalLaPaz } from './datos/inventarioInstitucional'
 import { categoriasDocumentales, documentosIniciales } from './datos/expedientesJuridicos'
@@ -8,8 +8,7 @@ import { guardarArchivoLocal } from './datos/almacenArchivos'
 import { auditoriaInicial, usuariosIniciales } from './datos/usuariosYAuditoria'
 import { BarraSuperiorInstitucional } from './componentes/administracion/BarraSuperiorInstitucional'
 import { AccesoPublico } from './componentes/administracion/AccesoPublico'
-import { ControlAtmosferaBolivia } from './componentes/mapa/ControlAtmosferaBolivia'
-import { MapaOrbital3D } from './componentes/mapa/MapaOrbital3D'
+import { NavegacionLateral } from './componentes/administracion/NavegacionLateral'
 import { VisorMaquetaPredio3D } from './componentes/mapa/VisorMaquetaPredio3D'
 import { PanelExpedienteJuridico, type VistaPanel } from './componentes/juridico/PanelExpedienteJuridico'
 import { VisorOcrTransformer } from './componentes/juridico/VisorOcrTransformer'
@@ -19,13 +18,20 @@ import { GestionRolesCrud } from './componentes/administracion/GestionRolesCrud'
 import { InicioSistema } from './componentes/principal/InicioSistema'
 import { ExpedientesSistema } from './componentes/principal/ExpedientesSistema'
 import { InformeImprimible } from './componentes/juridico/InformeImprimible'
-import type { Atmosfera, DocumentoJuridico, EntidadTerritorial, EventoAuditoria, PaginaSistema, RolUsuario, TonoAtmosfera, UsuarioDistrito } from './tipos/modelosSistema'
+import { buscarDocumentos, buscarEntidades, filtrosSistemaVacios } from './datos/filtrosSistema'
+import type { FiltrosSistema } from './datos/filtrosSistema'
+import type { DocumentoJuridico, EntidadTerritorial, EventoAuditoria, PaginaSistema, RolUsuario, TonoAtmosfera, UsuarioDistrito } from './tipos/modelosSistema'
 
 interface SesionActiva {
   nombre: string
   usuario: string
   rol: RolUsuario
 }
+
+const MapaOrbital3D = lazy(async () => {
+  const modulo = await import('./componentes/mapa/MapaOrbital3D')
+  return { default: modulo.MapaOrbital3D }
+})
 
 const clavesAlmacenamiento = {
   sesion: 'iemb:sesion',
@@ -34,8 +40,6 @@ const clavesAlmacenamiento = {
   usuarios: 'iemb:usuarios',
   auditoria: 'iemb:trazabilidad',
 }
-
-type PestanaInicio = 'resumen' | 'expediente' | 'trazabilidad' | 'usuarios'
 
 function cargarLocal<T>(clave: string, inicial: T): T {
   const valor = localStorage.getItem(clave)
@@ -85,15 +89,18 @@ export function Aplicacion() {
   const [sesion, setSesion] = useState<SesionActiva | null>(() => cargarLocal(clavesAlmacenamiento.sesion, null))
   const [tema, setTema] = useState<'claro' | 'oscuro'>(() => cargarLocal(clavesAlmacenamiento.tema, 'oscuro'))
   const [pagina, setPagina] = useState<PaginaSistema>('inicio')
-  const [atmosfera, setAtmosfera] = useState<Atmosfera>('auto')
   const [tonoAuto, setTonoAuto] = useState<TonoAtmosfera>(detectarTono)
+  const [consultaGlobal, setConsultaGlobal] = useState('')
+  const [filtrosGlobales, setFiltrosGlobales] = useState<FiltrosSistema>(filtrosSistemaVacios)
   const [hora, setHora] = useState(horaBolivia)
   const [distrito, setDistrito] = useState('Todos los distritos')
+  const [distritoAnterior, setDistritoAnterior] = useState('Todos los distritos')
   const [entidad, setEntidad] = useState<EntidadTerritorial | null>(() => entidades.find((item) => item.id === 'hospital-metodista-la-paz') ?? entidadesLaPaz[1])
   const [detalleAbierto, setDetalleAbierto] = useState(false)
+  const [fichaMovilExpandida, setFichaMovilExpandida] = useState(false)
   const [vistaPanel, setVistaPanel] = useState<VistaPanel>('expediente')
-  const [pestanaInicio, setPestanaInicio] = useState<PestanaInicio>('resumen')
-  const [panelExpandido, setPanelExpandido] = useState(false)
+  const [menuCompacto, setMenuCompacto] = useState(false)
+  const [menuMovilAbierto, setMenuMovilAbierto] = useState(false)
   const [documentos, setDocumentos] = useState<DocumentoJuridico[]>(() => cargarLocal(clavesAlmacenamiento.documentos, documentosIniciales))
   const [usuarios, setUsuarios] = useState<UsuarioDistrito[]>(() => cargarLocal(clavesAlmacenamiento.usuarios, usuariosIniciales))
   const [eventos, setEventos] = useState<EventoAuditoria[]>(() => cargarLocal(clavesAlmacenamiento.auditoria, auditoriaInicial))
@@ -103,13 +110,20 @@ export function Aplicacion() {
   const [documentoParaCarga, setDocumentoParaCarga] = useState<DocumentoJuridico | null>(null)
   const [mensajeError, setMensajeError] = useState('')
   const entradaGlobal = useRef<HTMLInputElement>(null)
-  const tono = atmosfera === 'auto' ? tonoAuto : atmosfera
+  const tono = tonoAuto
 
-  const entidadesFiltradas = useMemo(() => distrito === 'Todos los distritos'
-    ? entidades
-    : entidades.filter((item) => item.distritoEclesiastico === distrito), [distrito, entidades])
+  const entidadesFiltradas = useMemo(() => buscarEntidades(
+    distrito === 'Todos los distritos' ? entidades : entidades.filter((item) => item.distritoEclesiastico === distrito),
+    documentos,
+    filtrosGlobales,
+    consultaGlobal,
+  ), [consultaGlobal, documentos, distrito, entidades, filtrosGlobales])
   const ubicacionesFiltradas = useMemo(() => entidadesFiltradas.filter((item) => item.latitud !== undefined && item.longitud !== undefined), [entidadesFiltradas])
   const documentosEntidad = useMemo(() => documentos.filter((documento) => documento.entidadId === entidad?.id), [documentos, entidad])
+  const documentosBusquedaGlobal = useMemo(
+    () => buscarDocumentos(documentos, entidadesPorId, filtrosGlobales, consultaGlobal),
+    [documentos, entidadesPorId, filtrosGlobales, consultaGlobal],
+  )
 
   useEffect(() => {
     const temporizador = window.setInterval(() => {
@@ -149,12 +163,26 @@ export function Aplicacion() {
   }
 
   function seleccionarEntidad(seleccionada: EntidadTerritorial) {
+    if (!detalleAbierto) setDistritoAnterior(distrito)
     setEntidad(seleccionada)
     setDistrito(seleccionada.distritoEclesiastico ?? 'Todos los distritos')
     setDetalleAbierto(true)
+    setFichaMovilExpandida(true)
     setVistaPanel('expediente')
-    setPestanaInicio('expediente')
-    setPanelExpandido(false)
+  }
+
+  function volver() {
+    if (pagina === 'territorio' && detalleAbierto) {
+      setDetalleAbierto(false)
+      setDistrito(distritoAnterior)
+      return
+    }
+    setPagina('inicio')
+  }
+
+  function abrirEntidadEnTerritorio(seleccionada: EntidadTerritorial) {
+    seleccionarEntidad(seleccionada)
+    setPagina('territorio')
   }
 
   function abrirDocumento(documento: DocumentoJuridico) {
@@ -275,7 +303,15 @@ export function Aplicacion() {
     if (documentoActivo) cambiarRevision('observado', 'OBSERVÓ', nota)
   }
 
-  const documentoImpresion = documentos.find((documento) => documento.esEjemplo) ?? documentos[0]
+  function alternarMenu() {
+    if (window.matchMedia('(max-width: 820px)').matches) setMenuMovilAbierto((actual) => !actual)
+    else setMenuCompacto((actual) => !actual)
+  }
+
+  const documentoImpresion = documentosBusquedaGlobal.find((documento) => documento.esEjemplo)
+    ?? documentosBusquedaGlobal[0]
+    ?? documentos.find((documento) => documento.esEjemplo)
+    ?? documentos[0]
   const entidadImpresion = entidadesPorId.get(documentoImpresion.entidadId) ?? entidades[0]
 
   if (!sesion) {
@@ -291,82 +327,69 @@ export function Aplicacion() {
   }
 
   return (
-    <div className={`sistema-autenticado tema-${tema} ambiente-${tono}`}>
+    <div className={`sistema-autenticado tema-${tema} ambiente-${tono} ${menuCompacto ? 'menu-compacto' : ''} ${['expedientes', 'informes'].includes(pagina) ? 'vista-sin-paneles' : ''} ${pagina === 'territorio' ? 'vista-territorio' : ''}`}>
+      <NavegacionLateral rol={sesion.rol} pagina={pagina} compacta={menuCompacto} abierta={menuMovilAbierto} alCambiarPagina={setPagina} alAlternar={alternarMenu} />
+      <div className="shell-principal">
       <BarraSuperiorInstitucional
         rol={sesion.rol}
         nombre={sesion.nombre}
         hora={hora}
         pagina={pagina}
         tema={tema}
+        consulta={consultaGlobal}
+        filtros={filtrosGlobales}
+        entidadActiva={entidad}
+        entidades={entidades}
+        documentos={documentos}
+        usuarios={usuarios}
+        alCambiarConsulta={setConsultaGlobal}
+        alCambiarFiltros={setFiltrosGlobales}
+        alLimpiarFiltros={() => { setConsultaGlobal(''); setFiltrosGlobales(filtrosSistemaVacios) }}
         alCambiarPagina={setPagina}
         alCambiarTema={() => setTema((actual) => actual === 'oscuro' ? 'claro' : 'oscuro')}
         alCerrarSesion={() => { setSesion(null); setPagina('inicio') }}
+        alVolver={volver}
+        alSeleccionarEntidad={seleccionarEntidad}
+        alAbrirDocumento={abrirDocumento}
+        alAlternarMenu={alternarMenu}
       />
       <div className="sistema-contenido">
-      {pagina !== 'inicio' && <div className="barra-retroceso"><button onClick={() => setPagina('inicio')}><ArrowLeft size={18} /> ATRÁS</button><span>{pagina === 'territorio' ? 'TERRITORIO' : pagina.toLocaleUpperCase('es')}</span></div>}
-      {pagina === 'inicio' && <main className="inicio-dashboard">
-        <section className="dashboard-mapa" aria-label="Mapa institucional">
-          <div className="dashboard-mapa-titulo"><strong>MAPA INSTITUCIONAL</strong><span>LA PAZ · BOLIVIA</span></div>
-          <MapaOrbital3D entidades={ubicacionesFiltradas} entidadActiva={detalleAbierto ? entidad : null} tono={tono} panelAbierto={false} alSeleccionar={seleccionarEntidad} />
-          <div className="dashboard-mapa-pie"><span>{ubicacionesFiltradas.length} PUNTOS GEOREFERENCIADOS</span><span>UBICACIONES APROXIMADAS O DE DEMOSTRACIÓN</span></div>
-          <div className="dashboard-atmosfera"><ControlAtmosferaBolivia atmosfera={atmosfera} tonoActual={tono} alCambiar={setAtmosfera} /></div>
-        </section>
-        <section className={`dashboard-panel ${panelExpandido ? 'dashboard-panel-expandido' : ''}`} aria-label="Panel de información">
-          <nav className="dashboard-pestanas" aria-label="Secciones del inicio">
-            {([
-              ['resumen', 'RESUMEN', BarChart3],
-              ['expediente', 'EXPEDIENTE', FileText],
-              ['trazabilidad', 'TRAZABILIDAD', History],
-              ...(sesion.rol === 'JEFE' ? [['usuarios', 'USUARIOS', UsersRound] as const] : []),
-            ] as const).map(([id, titulo, Icono]) => <button key={id} className={pestanaInicio === id ? 'activa' : ''} onClick={() => { setPestanaInicio(id); setPanelExpandido(false) }} aria-current={pestanaInicio === id ? 'page' : undefined}><Icono size={19} /><span>{titulo}</span></button>)}
-            <button className="dashboard-ampliar" onClick={() => setPanelExpandido((actual) => !actual)} aria-label={panelExpandido ? 'Restaurar vista dividida' : 'Ampliar panel'}>
-              {panelExpandido ? <Minimize2 size={20} /> : <Maximize2 size={20} />}<span>{panelExpandido ? 'RESTAURAR' : 'AMPLIAR'}</span>
-            </button>
-          </nav>
-          <div className="dashboard-panel-contenido">
-            {pestanaInicio === 'resumen' && <InicioSistema
-              rol={sesion.rol}
-              nombre={sesion.nombre}
-              entidades={entidades}
-              documentos={documentos}
-              usuarios={usuarios}
-              alAbrirEntidad={seleccionarEntidad}
-              alAbrirDocumento={abrirDocumento}
-              alNavegar={setPagina}
-              alSubirDocumento={pedirCarga}
-            />}
-            {pestanaInicio === 'expediente' && <PanelExpedienteJuridico
-              distrito={distrito}
-              alCambiarDistrito={cambiarDistrito}
-              entidades={entidadesFiltradas}
-              entidadActiva={entidad}
-              alSeleccionarEntidad={seleccionarEntidad}
-              documentos={documentosEntidad}
-              alAbrirDocumento={abrirDocumento}
-              alSubirDocumento={(archivo, documento) => setArchivoPorConfirmar({ archivo, documento })}
-              rolEsJefe={sesion.rol === 'JEFE'}
-              vista="expediente"
-              alCambiarVista={setVistaPanel}
-              eventos={eventos}
-              usuarios={usuarios}
-              alGuardarUsuario={guardarUsuario}
-              alAlternarUsuario={alternarUsuario}
-              alEliminarUsuario={eliminarUsuario}
-              mostrarPestanas={false}
-            />}
-            {pestanaInicio === 'trazabilidad' && <HistorialTrazabilidad eventos={eventos} />}
-            {pestanaInicio === 'usuarios' && sesion.rol === 'JEFE' && <GestionRolesCrud usuarios={usuarios} entidades={entidades} alGuardar={guardarUsuario} alAlternar={alternarUsuario} alEliminar={eliminarUsuario} />}
+      {pagina === 'inicio' && <InicioSistema
+        rol={sesion.rol}
+        nombre={sesion.nombre}
+        entidades={entidades}
+        documentos={documentos}
+        consulta={consultaGlobal}
+        filtros={filtrosGlobales}
+        alAbrirEntidad={abrirEntidadEnTerritorio}
+        alAbrirDocumento={abrirDocumento}
+        alNavegar={setPagina}
+        alSubirDocumento={pedirCarga}
+      />}
+      {pagina === 'territorio' && <section className={`territorio-vista ${detalleAbierto && entidad ? 'territorio-con-seleccion' : ''}`}>
+        <div className="territorio-mapa">
+          <Suspense fallback={<div className="mapa-espera-chunk" role="status">CARGANDO MAPA TERRITORIAL…</div>}>
+            <MapaOrbital3D entidades={ubicacionesFiltradas} entidadActiva={detalleAbierto ? entidad : null} tono={tono} panelAbierto={false} alSeleccionar={seleccionarEntidad} />
+          </Suspense>
+          <div className="territorio-barra-mapa">
+            <div className="territorio-contexto"><strong>{detalleAbierto && entidad ? entidad.nombre : 'La Paz · Bolivia'}</strong><span>{detalleAbierto && entidad ? `${entidad.ciudad} · ${entidad.categoria}` : `${ubicacionesFiltradas.length} ubicaciones · Inventario 2024 y demostración`}</span></div>
+            <span className="ambiente-automatico">ILUMINACIÓN AUTOMÁTICA · {tono === 'dia' ? 'DÍA' : tono === 'tarde' ? 'TARDE' : 'NOCHE'}</span>
           </div>
-        </section>
-      </main>}
-      {pagina === 'territorio' && <section className="espacio-trabajo espacio-trabajo-autenticado">
-        <MapaOrbital3D entidades={ubicacionesFiltradas} entidadActiva={detalleAbierto ? entidad : null} tono={tono} panelAbierto={detalleAbierto} alSeleccionar={seleccionarEntidad} />
-        <div className="panel-izquierdo">
-          <div className="panel-mapa-identidad"><span><MapPin size={16} /></span><div><strong>Territorio y distritos</strong><small>La Paz · directorio institucional</small></div></div>
-          <div className="panel-bolivia-resumen"><span>INSTITUCIONES GEOREFERENCIADAS</span><strong>{String(ubicacionesFiltradas.length).padStart(2, '0')} <small>/ {String(entidades.length).padStart(2, '0')}</small></strong><div><i style={{ width: `${Math.min(100, (ubicacionesFiltradas.length / entidades.length) * 100)}%` }} /></div><small>Los puntos señalados son aproximados o simulados si se indica en su ficha.</small></div>
-          <div className="panel-lateral-cierre"><span><i /> INVENTARIO 2024 + DEMOSTRACIÓN</span><span>{entidadesFiltradas.length} instituciones</span></div>
+          {detalleAbierto && entidad && <button className="boton-abrir-maqueta" onClick={() => setMaquetaAbierta(true)}><Building2 size={18} /> EXPLORAR MAQUETA 3D</button>}
+          {!detalleAbierto && <div className="directorio-sobre-mapa"><h2>Selecciona una institución</h2><p>Elige un marcador o busca por nombre para abrir su ficha y documentos.</p><div>{entidadesFiltradas.slice(0, 6).map((institucion) => <button key={institucion.id} onClick={() => seleccionarEntidad(institucion)}><span><Building2 size={18} /></span><strong>{institucion.nombre}</strong><small>{institucion.ciudad} · {institucion.categoria}</small><ArrowRight size={17} /></button>)}</div><button className="directorio-ver-todos" onClick={() => setPagina('expedientes')}>VER TODOS LOS EXPEDIENTES <ArrowRight size={16} /></button></div>}
         </div>
-        {detalleAbierto && entidad && <section className="panel-derecho-capa panel-derecho-territorio">
+        {detalleAbierto && entidad && <section className={`territorio-ficha ${fichaMovilExpandida ? 'ficha-movil-expandida' : ''}`}>
+          <div className="ficha-movil-cabecera">
+            <button className="ficha-movil-resumen" onClick={() => setFichaMovilExpandida((actual) => !actual)} aria-expanded={fichaMovilExpandida}>
+              <span><strong>{entidad.nombre}</strong><small>{entidad.ciudad} · {entidad.categoria}</small></span>
+              {fichaMovilExpandida ? <ChevronDown size={22} /> : <ChevronUp size={22} />}
+            </button>
+            <nav className="ficha-movil-pestanas" aria-label="Secciones de la institución">
+              <button className={vistaPanel === 'expediente' ? 'activa' : ''} onClick={() => { setVistaPanel('expediente'); setFichaMovilExpandida(true) }}><FileText size={19} /><span>Expediente</span></button>
+              <button className={vistaPanel === 'auditoria' ? 'activa' : ''} onClick={() => { setVistaPanel('auditoria'); setFichaMovilExpandida(true) }}><History size={19} /><span>Movimientos</span></button>
+              {sesion.rol === 'JEFE' && <button className={vistaPanel === 'usuarios' ? 'activa' : ''} onClick={() => { setVistaPanel('usuarios'); setFichaMovilExpandida(true) }}><UsersRound size={19} /><span>Asignaciones</span></button>}
+            </nav>
+          </div>
           <PanelExpedienteJuridico
             distrito={distrito}
             alCambiarDistrito={cambiarDistrito}
@@ -386,18 +409,16 @@ export function Aplicacion() {
             alEliminarUsuario={eliminarUsuario}
           />
         </section>}
-        <div className="panel-mapa-superior"><div className="miga-mapa"><span>La Paz</span><span className="separador-miga">/</span><strong>{entidad?.ciudad ?? 'Explora por ciudad'}</strong>{entidad && <><span className="separador-miga">/</span><span>{entidad.distritoEclesiastico ?? 'Distrito pendiente'}</span></>}</div><ControlAtmosferaBolivia atmosfera={atmosfera} tonoActual={tono} alCambiar={setAtmosfera} /></div>
-        {detalleAbierto && entidad && <div className="tarjeta-predio-flotante"><span className="tarjeta-predio-icono"><Building2 size={16} /></span><div><span className="etiqueta-seccion">FICHA INSTITUCIONAL</span><strong>{entidad.nombre}</strong><small>{entidad.ciudad} · {entidad.ubicacionAproximada ? 'Ubicación aproximada de demostración' : entidad.direccion}</small></div><div className="acciones-vistas"><button onClick={() => abrirDocumento(documentosEntidad.find((documento) => documento.esEjemplo) ?? documentosEntidad[0])}><FileText size={14} /> Expediente</button><button onClick={() => setMaquetaAbierta(true)}><Building2 size={14} /> Maqueta 3D</button></div></div>}
-        {!detalleAbierto && <div className="directorio-sobre-mapa"><h2>Explora instituciones de La Paz</h2><p>Elige un marcador o busca una entidad en el directorio para abrir la misma ficha jurídica.</p><div>{entidadesFiltradas.slice(0, 5).map((institucion) => <button key={institucion.id} onClick={() => seleccionarEntidad(institucion)}><span><Building2 size={15} /></span><strong>{institucion.nombre}</strong><small>{institucion.ciudad}</small><ArrowRight size={14} /></button>)}</div></div>}
       </section>}
-      {pagina === 'expedientes' && <ExpedientesSistema documentos={documentos} entidades={entidades} rol={sesion.rol} alAbrirDocumento={abrirDocumento} alSubirDocumento={pedirCarga} />}
+      {pagina === 'expedientes' && <ExpedientesSistema documentos={documentosBusquedaGlobal} entidades={entidades} rol={sesion.rol} alAbrirDocumento={abrirDocumento} alSubirDocumento={pedirCarga} />}
       {pagina === 'trazabilidad' && <div className="pagina-sistema pagina-trazabilidad"><HistorialTrazabilidad eventos={eventos} /></div>}
       {pagina === 'usuarios' && (sesion.rol === 'JEFE'
         ? <div className="pagina-sistema"><GestionRolesCrud usuarios={usuarios} entidades={entidades} alGuardar={guardarUsuario} alAlternar={alternarUsuario} alEliminar={eliminarUsuario} /></div>
         : <div className="pagina-sistema sin-permiso-pagina">La gestión de usuarios está disponible para el perfil Jefe.</div>)}
       {pagina === 'informes' && <main className="pagina-sistema pagina-informes"><div className="titulo-pagina"><div><h1>Informes jurídicos</h1><p>Imprime un informe individual con la última revisión del expediente.</p></div><button className="boton-primario" onClick={() => window.print()}><Printer size={15} /> Imprimir informe</button></div><InformeImprimible documento={documentoImpresion} entidad={entidadImpresion} /></main>}
-      {pagina === 'estadisticas' && <main className="pagina-sistema"><div className="titulo-pagina"><div><h1>Estadísticas del inventario</h1><p>Indicadores derivados de las seis categorías documentales por institución.</p></div></div><section className="graficos-resumen"><div className="grafico-barras"><h2>Estado de revisión</h2>{(['aprobado', 'revision', 'observado', 'pendiente-carga'] as const).map((estado) => { const cantidad = documentos.filter((documento) => documento.estadoRevision === estado).length; const porcentaje = Math.round((cantidad / Math.max(documentos.length, 1)) * 100); return <div className="barra-estadistica" key={estado}><span>{estado === 'revision' ? 'En revisión' : estado === 'pendiente-carga' ? 'Pendiente de carga' : estado === 'aprobado' ? 'Aprobado' : 'Observado'}</span><i><em className={`barra-${estado}`} style={{ width: `${porcentaje}%` }} /></i><strong>{cantidad}</strong></div> })}</div><div className="grafico-barras"><h2>Avance por categoría</h2>{categoriasDocumentales.map((categoria) => { const total = documentos.filter((documento) => documento.nombre === categoria).length; const aprobado = documentos.filter((documento) => documento.nombre === categoria && documento.estadoRevision === 'aprobado').length; return <div className="barra-estadistica" key={categoria}><span>{categoria}</span><i><em className="barra-aprobado" style={{ width: `${total ? aprobado / total * 100 : 0}%` }} /></i><strong>{aprobado}/{total}</strong></div> })}</div></section><button className="boton-enlace-listado" onClick={() => setPagina('expedientes')}><BarChart3 size={15} /> Ver registros que componen los indicadores <ArrowRight size={14} /></button></main>}
+      {pagina === 'estadisticas' && <main className="pagina-sistema"><div className="titulo-pagina"><div><h1>Estadísticas del inventario</h1><p>Indicadores derivados de las seis categorías documentales por institución.</p></div></div><section className="graficos-resumen"><div className="grafico-barras"><h2>Estado de revisión</h2>{(['aprobado', 'revision', 'observado', 'pendiente-carga'] as const).map((estado) => { const cantidad = documentosBusquedaGlobal.filter((documento) => documento.estadoRevision === estado).length; const porcentaje = Math.round((cantidad / Math.max(documentosBusquedaGlobal.length, 1)) * 100); return <div className="barra-estadistica" key={estado}><span>{estado === 'revision' ? 'En revisión' : estado === 'pendiente-carga' ? 'Pendiente de carga' : estado === 'aprobado' ? 'Aprobado' : 'Observado'}</span><i><em className={`barra-${estado}`} style={{ width: `${porcentaje}%` }} /></i><strong>{cantidad}</strong></div> })}</div><div className="grafico-barras"><h2>Avance por categoría</h2>{categoriasDocumentales.map((categoria) => { const total = documentosBusquedaGlobal.filter((documento) => documento.nombre === categoria).length; const aprobado = documentosBusquedaGlobal.filter((documento) => documento.nombre === categoria && documento.estadoRevision === 'aprobado').length; return <div className="barra-estadistica" key={categoria}><span>{categoria}</span><i><em className="barra-aprobado" style={{ width: `${total ? aprobado / total * 100 : 0}%` }} /></i><strong>{aprobado}/{total}</strong></div> })}</div></section><button className="boton-enlace-listado" onClick={() => setPagina('expedientes')}><BarChart3 size={15} /> Ver registros que componen los indicadores <ArrowRight size={14} /></button></main>}
       {pagina === 'perfil' && <main className="pagina-sistema pagina-perfil"><div className="titulo-pagina"><div><h1>Mi perfil</h1><p>Sesión demostrativa y preferencias de lectura.</p></div></div><section className="ficha-perfil"><div className="avatar-perfil-grande">{sesion.nombre.split(' ').map((parte) => parte[0]).slice(0, 2).join('')}</div><div><h2>{sesion.nombre}</h2><p>{sesion.usuario} · {sesion.rol === 'JEFE' ? 'Administrador nacional' : 'Encargado distrital'}</p><span><ShieldCheck size={14} /> Sesión local de demostración</span></div><button className="boton-secundario" onClick={() => setTema((actual) => actual === 'oscuro' ? 'claro' : 'oscuro')}>Cambiar a tema {tema === 'oscuro' ? 'claro' : 'oscuro'}</button></section></main>}
+      </div>
       </div>
 
       <input ref={entradaGlobal} type="file" accept="image/*,.pdf" className="entrada-archivo-oculta" onChange={recibirArchivo} />
