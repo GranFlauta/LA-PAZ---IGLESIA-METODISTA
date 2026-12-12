@@ -114,7 +114,7 @@ export function BarraSuperiorInstitucional({
             aria-label="Buscar institución, documento o encargado"
           />
           {consulta && <button className="limpiar-busqueda-global" onClick={() => alCambiarConsulta('')} aria-label="Limpiar búsqueda"><X size={16} /></button>}
-          <button className={`boton-filtros-globales ${mostrarFiltros ? 'filtros-abiertos' : ''}`} onClick={() => setMostrarFiltros((actual) => !actual)} aria-expanded={mostrarFiltros}>
+          <button className={`boton-filtros-globales ${mostrarFiltros ? 'filtros-abiertos' : ''}`} onClick={() => setMostrarFiltros((actual) => !actual)} aria-expanded={mostrarFiltros} aria-controls="filtros-busqueda">
             <SlidersHorizontal size={17} /> FILTROS{filtrosActivos.length > 0 && <span>{filtrosActivos.length}</span>}
           </button>
           {mostrarResultados && <div className="resultados-globales">
@@ -124,7 +124,7 @@ export function BarraSuperiorInstitucional({
             {coincidenciasEntidades.length === 0 && coincidenciasDocumentos.length === 0 && !(filtros.tipoDocumento === 'Informes' && rol === 'JEFE') && <p>No hay resultados para los filtros seleccionados.</p>}
           </div>}
         </div>
-        {mostrarFiltros && <div className="filtros-globales" aria-label="Filtros de búsqueda">
+        {mostrarFiltros && <div className="filtros-globales" id="filtros-busqueda" aria-label="Filtros de búsqueda">
           <label>FECHA DESDE<input type="date" value={filtros.desde} onChange={(evento) => cambiarFiltro('desde', evento.target.value)} /></label>
           <label>FECHA HASTA<input type="date" value={filtros.hasta} onChange={(evento) => cambiarFiltro('hasta', evento.target.value)} /></label>
           <label>TIPO DOCUMENTAL<select value={filtros.tipoDocumento} onChange={(evento) => cambiarFiltro('tipoDocumento', evento.target.value)}><option value="">Todos</option>{tiposDocumentoFiltro.map((tipo) => <option key={tipo}>{tipo}</option>)}</select></label>

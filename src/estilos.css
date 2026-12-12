@@ -2724,6 +2724,58 @@ h1, h2, h3, h4, h5, h6 {
   .filtros-globales label { font-size: 12px; }
   .filtros-globales input, .filtros-globales select { font-size: 14px; }
 }
+
+@media (max-width: 820px) {
+  .sistema-autenticado, .sistema-autenticado.menu-compacto { --alto-cabecera: 142px; }
+  .barra-institucional {
+    height: var(--alto-cabecera);
+    min-height: var(--alto-cabecera);
+    flex-basis: var(--alto-cabecera);
+    padding: 5px 12px;
+  }
+  .barra-principal { flex: 0 0 54px; min-height: 54px; }
+  .barra-segundo-bloque { flex: 0 0 74px; min-height: 74px; }
+  .barra-segundo-bloque > .busqueda-global { width: 100%; min-height: 46px; }
+  .filtros-globales {
+    position: fixed;
+    z-index: 80;
+    top: calc(var(--alto-cabecera) + 8px);
+    right: 8px;
+    left: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: calc(100dvh - var(--alto-cabecera) - 16px);
+    overscroll-behavior: contain;
+  }
+}
+
+@media (max-width: 560px) {
+  .sistema-autenticado, .sistema-autenticado.menu-compacto { --alto-cabecera: 132px; }
+  .barra-institucional {
+    height: var(--alto-cabecera);
+    min-height: var(--alto-cabecera);
+    flex-basis: var(--alto-cabecera);
+    padding: 5px 8px;
+  }
+  .barra-principal { flex-basis: 49px; min-height: 49px; }
+  .barra-segundo-bloque { flex-basis: 70px; min-height: 70px; }
+  .barra-segundo-bloque > .busqueda-global { min-height: 44px; }
+  .busqueda-global > input { min-width: 0; font-size: 12px; }
+  .busqueda-global > input::placeholder { color: var(--ui-terciario); }
+  .boton-filtros-globales { min-height: 44px; gap: 6px; padding: 0 8px; font-size: 12px; }
+  .filtros-globales {
+    top: calc(var(--alto-cabecera) + 6px);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    max-height: calc(100dvh - var(--alto-cabecera) - 12px);
+    padding: 12px;
+  }
+  .filtros-globales label { gap: 5px; font-size: 11px; }
+  .filtros-globales input, .filtros-globales select { min-height: 44px; font-size: 13px; }
+  .filtros-globales-pie { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .filtros-globales-pie > span { grid-column: 1 / -1; margin: 0; }
+  .filtros-globales-pie button { min-height: 44px; justify-content: center; padding: 0 8px; }
+}
+
 .mapa-espera-chunk {
   position: absolute;
   inset: 0;
