@@ -31,7 +31,7 @@ export function GestionRolesCrud({ usuarios, entidades, alGuardar, alAlternar, a
   }
 
   return (
-    <section className="panel-secundario">
+    <section className="panel-secundario gestion-roles-crud">
       <div className="panel-secundario-cabecera"><div><span className="etiqueta-seccion">ADMINISTRACIÓN NACIONAL</span><h2>Usuarios, roles y tareas</h2><p>Gestiona responsables distritales y asigna plazos de entrega documental.</p></div><button className="boton-primario boton-nuevo-usuario" onClick={() => setFormulario({ ...usuarioVacio })}><Plus size={15} /> Nuevo encargado</button></div>
       <div className="resumen-usuarios"><div><strong>{usuarios.length.toString().padStart(2, '0')}</strong><span>Usuarios registrados</span></div><div><strong>{usuarios.filter((u) => u.activo).length.toString().padStart(2, '0')}</strong><span>Encargados activos</span></div><div><strong>{usuarios.filter((u) => u.tarea).length.toString().padStart(2, '0')}</strong><span>Tareas asignadas</span></div></div>
       <label className="buscador-usuarios"><Search size={16} /><input value={busqueda} onChange={(evento) => setBusqueda(evento.target.value)} placeholder="Buscar por nombre, distrito o predio…" /><span>FILTRAR</span></label>

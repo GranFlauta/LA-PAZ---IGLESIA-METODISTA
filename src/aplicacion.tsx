@@ -9,6 +9,7 @@ import { auditoriaInicial, usuariosIniciales } from './datos/usuariosYAuditoria'
 import { BarraSuperiorInstitucional } from './componentes/administracion/BarraSuperiorInstitucional'
 import { AccesoPublico } from './componentes/administracion/AccesoPublico'
 import { NavegacionLateral } from './componentes/administracion/NavegacionLateral'
+import { IndicadorCargaIEMB } from './componentes/administracion/IndicadorCargaIEMB'
 import { VisorMaquetaPredio3D } from './componentes/mapa/VisorMaquetaPredio3D'
 import { PanelExpedienteJuridico, type VistaPanel } from './componentes/juridico/PanelExpedienteJuridico'
 import { VisorOcrTransformer } from './componentes/juridico/VisorOcrTransformer'
@@ -101,6 +102,7 @@ export function Aplicacion() {
   const [vistaPanel, setVistaPanel] = useState<VistaPanel>('expediente')
   const [menuCompacto, setMenuCompacto] = useState(false)
   const [menuMovilAbierto, setMenuMovilAbierto] = useState(false)
+  const [menuInformesAbierto, setMenuInformesAbierto] = useState(false)
   const [documentos, setDocumentos] = useState<DocumentoJuridico[]>(() => cargarLocal(clavesAlmacenamiento.documentos, documentosIniciales))
   const [usuarios, setUsuarios] = useState<UsuarioDistrito[]>(() => cargarLocal(clavesAlmacenamiento.usuarios, usuariosIniciales))
   const [eventos, setEventos] = useState<EventoAuditoria[]>(() => cargarLocal(clavesAlmacenamiento.auditoria, auditoriaInicial))
@@ -305,6 +307,7 @@ export function Aplicacion() {
 
   function alternarMenu() {
     if (window.matchMedia('(max-width: 820px)').matches) setMenuMovilAbierto((actual) => !actual)
+    else if (pagina === 'informes') setMenuInformesAbierto((actual) => !actual)
     else setMenuCompacto((actual) => !actual)
   }
 
@@ -327,8 +330,8 @@ export function Aplicacion() {
   }
 
   return (
-    <div className={`sistema-autenticado tema-${tema} ambiente-${tono} ${menuCompacto ? 'menu-compacto' : ''} ${['expedientes', 'informes'].includes(pagina) ? 'vista-sin-paneles' : ''} ${pagina === 'territorio' ? 'vista-territorio' : ''}`}>
-      <NavegacionLateral rol={sesion.rol} pagina={pagina} compacta={menuCompacto} abierta={menuMovilAbierto} alCambiarPagina={setPagina} alAlternar={alternarMenu} />
+    <div className={`sistema-autenticado tema-${tema} ambiente-${tono} ${menuCompacto ? 'menu-compacto' : ''} ${['expedientes', 'informes'].includes(pagina) ? 'vista-sin-paneles' : ''} ${pagina === 'informes' ? `vista-informes ${menuMovilAbierto || menuInformesAbierto ? 'menu-informes-abierto' : ''}` : ''} ${pagina === 'territorio' ? 'vista-territorio' : ''}`}>
+      <NavegacionLateral rol={sesion.rol} pagina={pagina} compacta={pagina === 'informes' ? false : menuCompacto} abierta={pagina === 'informes' ? menuMovilAbierto || menuInformesAbierto : menuMovilAbierto} alCambiarPagina={setPagina} alAlternar={alternarMenu} />
       <div className="shell-principal">
       <BarraSuperiorInstitucional
         rol={sesion.rol}
@@ -368,16 +371,15 @@ export function Aplicacion() {
       />}
       {pagina === 'territorio' && <section className={`territorio-vista ${detalleAbierto && entidad ? 'territorio-con-seleccion' : ''}`}>
         <div className="territorio-mapa">
-          <Suspense fallback={<div className="mapa-espera-chunk" role="status">CARGANDO MAPA TERRITORIAL…</div>}>
+          <Suspense fallback={<IndicadorCargaIEMB clase="mapa-espera-chunk" />}>
             <MapaOrbital3D entidades={ubicacionesFiltradas} entidadActiva={detalleAbierto ? entidad : null} tono={tono} panelAbierto={false} alSeleccionar={seleccionarEntidad} />
           </Suspense>
           <div className="territorio-barra-mapa">
             <div className="territorio-contexto"><strong>{detalleAbierto && entidad ? entidad.nombre : 'La Paz · Bolivia'}</strong><span>{detalleAbierto && entidad ? `${entidad.ciudad} · ${entidad.categoria}` : `${ubicacionesFiltradas.length} ubicaciones · Inventario 2024 y demostración`}</span></div>
-            <span className="ambiente-automatico">ILUMINACIÓN AUTOMÁTICA · {tono === 'dia' ? 'DÍA' : tono === 'tarde' ? 'TARDE' : 'NOCHE'}</span>
           </div>
           {detalleAbierto && entidad && <button className="boton-abrir-maqueta" onClick={() => setMaquetaAbierta(true)}><Building2 size={18} /> EXPLORAR MAQUETA 3D</button>}
-          {!detalleAbierto && <div className="directorio-sobre-mapa"><h2>Selecciona una institución</h2><p>Elige un marcador o busca por nombre para abrir su ficha y documentos.</p><div>{entidadesFiltradas.slice(0, 6).map((institucion) => <button key={institucion.id} onClick={() => seleccionarEntidad(institucion)}><span><Building2 size={18} /></span><strong>{institucion.nombre}</strong><small>{institucion.ciudad} · {institucion.categoria}</small><ArrowRight size={17} /></button>)}</div><button className="directorio-ver-todos" onClick={() => setPagina('expedientes')}>VER TODOS LOS EXPEDIENTES <ArrowRight size={16} /></button></div>}
         </div>
+        {!detalleAbierto && <aside className="directorio-sobre-mapa"><h2>Selecciona una institución</h2><p>Elige un marcador o busca por nombre para abrir su ficha y documentos.</p><div>{entidadesFiltradas.slice(0, 6).map((institucion) => <button key={institucion.id} onClick={() => seleccionarEntidad(institucion)}><span><Building2 size={18} /></span><strong>{institucion.nombre}</strong><small>{institucion.ciudad} · {institucion.categoria}</small><ArrowRight size={17} /></button>)}</div><button className="directorio-ver-todos" onClick={() => setPagina('expedientes')}>VER TODOS LOS EXPEDIENTES <ArrowRight size={16} /></button></aside>}
         {detalleAbierto && entidad && <section className={`territorio-ficha ${fichaMovilExpandida ? 'ficha-movil-expandida' : ''}`}>
           <div className="ficha-movil-cabecera">
             <button className="ficha-movil-resumen" onClick={() => setFichaMovilExpandida((actual) => !actual)} aria-expanded={fichaMovilExpandida}>

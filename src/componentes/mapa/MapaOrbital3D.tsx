@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import maplibregl, { type Map as MapaLibre } from 'maplibre-gl'
 import { Compass, Layers3, LocateFixed } from 'lucide-react'
 import mapaLaPaz from '../../../RECURSOS/LA-PAZ-MAPA.png'
-import { MarcaAnimadaMetodista } from '../administracion/MarcaAnimadaMetodista'
+import { IndicadorCargaIEMB } from '../administracion/IndicadorCargaIEMB'
 import type { EntidadTerritorial, TonoAtmosfera } from '../../tipos/modelosSistema'
 
 interface Props {
@@ -155,7 +155,7 @@ export function MapaOrbital3D({ entidades, entidadActiva, tono, alSeleccionar, p
       <div className="mapa-fallback" aria-label="Mapa local de referencia de La Paz"><img src={mapaLaPaz} alt="" /><span>La Paz · mapa provincial de referencia</span></div>
       <div className="mapa-lienzo" ref={contenedor} />
       <div className="mapa-velo" aria-hidden="true" />
-      {disponibilidad === 'cargando' && <div className="indicador-cargando-mapa"><MarcaAnimadaMetodista clase="marca-carga-mapa" /><span>CARGANDO MAPA</span></div>}
+      {disponibilidad === 'cargando' && <IndicadorCargaIEMB clase="indicador-cargando-mapa" />}
       <div className="mapa-etiqueta-superior"><span className="punto-en-vivo" /> MAPA VECTORIAL <span>·</span> 3D TERRESTRE</div>
       <div className="mapa-brujula"><Compass size={17} /><span>N</span></div>
       <div className="mapa-acciones">

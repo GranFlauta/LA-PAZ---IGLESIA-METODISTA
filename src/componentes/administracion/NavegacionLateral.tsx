@@ -1,4 +1,4 @@
-import { BarChart3, FileBarChart2, FileText, FolderClosed, Home, MapPin, PanelLeftClose, PanelLeftOpen, UserRound, UsersRound } from 'lucide-react'
+import { BarChart3, FileBarChart2, FileText, FolderClosed, Home, MapPin, UserRound, UsersRound } from 'lucide-react'
 import { MarcaAnimadaMetodista } from './MarcaAnimadaMetodista'
 import type { PaginaSistema, RolUsuario } from '../../tipos/modelosSistema'
 
@@ -44,9 +44,6 @@ export function NavegacionLateral({ rol, pagina, compacta, abierta, alCambiarPag
         <div className="marca-lateral">
           <MarcaAnimadaMetodista clase="logo-marca-lateral" />
           {!compacta && <span><strong>IEMB</strong><small>GESTIÓN PATRIMONIAL</small></span>}
-          <button className="boton-colapsar-menu" onClick={alAlternar} aria-label={compacta ? 'Expandir navegación' : 'Contraer navegación'}>
-            {compacta ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
-          </button>
         </div>
         <nav className="grupos-navegacion" aria-label="Módulos del sistema">
           {grupos.map((grupo) => {

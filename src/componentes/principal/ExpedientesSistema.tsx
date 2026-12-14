@@ -28,8 +28,8 @@ export function ExpedientesSistema({ documentos, entidades, rol, alAbrirDocument
           return <tr key={documento.id}>
             <td><strong>{entidad?.nombre ?? 'Institución'}</strong><small>{entidad?.ciudad ?? 'La Paz'} · {entidad?.categoria}</small>{entidad?.verificarGrafia && <small className="etiqueta-ejemplo">Grafía por verificar</small>}</td>
             <td><span className="celda-documento"><FileText size={14} />{documento.nombre}</span></td>
-            <td><span className={`estado-tabla estado-${estado}`}>{etiquetaEstadoEntrega[estado]}</span></td>
-            <td><span className={`revision-tabla revision-${documento.estadoRevision}`}>{etiquetaEstadoRevision[documento.estadoRevision]}</span></td>
+            <td className={`celda-estado-entrega entrega-${estado}`}><span>{etiquetaEstadoEntrega[estado]}</span></td>
+            <td className={`celda-estado-revision revision-${documento.estadoRevision}`}><span>{etiquetaEstadoRevision[documento.estadoRevision]}</span></td>
             <td>{documento.fechaLimite ? new Intl.DateTimeFormat('es-BO', { timeZone: 'America/La_Paz', day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(`${documento.fechaLimite}T12:00:00-04:00`)) : 'Sin plazo'}</td>
             <td>{documento.fechaSubida ? new Intl.DateTimeFormat('es-BO', { timeZone: 'America/La_Paz', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(documento.fechaSubida)) : '—'}</td>
             <td>{documento.responsable}</td>

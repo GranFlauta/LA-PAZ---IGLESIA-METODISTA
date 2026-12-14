@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 347 381" width="347" height="381" role="img" aria-labelledby="titulo">
+<title id="titulo">Iglesia Evangélica Metodista en Bolivia</title>
+<defs>
+  <linearGradient id="tricolor" x1=".42" y1="0" x2=".67" y2=".91">
+    <stop stop-color="#db3200"/><stop offset=".24" stop-color="#f8a000"/><stop offset=".51" stop-color="#ffec00"/><stop offset=".7" stop-color="#c6d003"/><stop offset="1" stop-color="#009942"/>
+  </linearGradient>
+  <linearGradient id="piel" x2=".5" y2="1"><stop stop-color="#f3c69d"/><stop offset="1" stop-color="#ffe6c6"/></linearGradient>
+  <pattern id="rayado" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(34)"><rect width="3" height="3" fill="#211718"/><path d="M1 0V3" stroke="white" stroke-width="1.1"/></pattern>
+  <filter id="halo" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.4" result="suave"/><feMerge><feMergeNode in="suave"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <style>
+    .destello{stroke-dasharray:0 1100;animation:recorrer 7.2s linear infinite;animation-delay:var(--inicio,0s)}
+    @keyframes recorrer{0%{stroke-dasharray:0 1100;stroke-dashoffset:0}4%{stroke-dasharray:92 1008}34%{stroke-dasharray:92 1008;stroke-dashoffset:-908}40%,100%{stroke-dasharray:0 1100;stroke-dashoffset:-1000}}
+    @media(prefers-reduced-motion:reduce){#reflejos{display:none}}
+  </style>
+</defs>
+<g id="emblema" stroke="#180f11" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+ <g id="bolivia">
+  <path id="mapa" pathLength="1000" fill="url(#tricolor)" d="M51 66L57 67 62 66 66 68 68 67 69 71 78 69 84 62 96 55 102 53 106 50 109 50 118 41 123 38 126 39 130 36 134 37 137 35 141 36 144 34 147 37 151 33 150 39 152 44 148 51 149 56 151 59 149 62 152 65 149 69 151 72 150 75 154 79 153 82 158 85 159 90 165 91 168 95 172 96 172 99 177 103 184 104 188 105 191 102 199 108 206 106 220 120 226 152 249 181 273 198 311 201 317 200 313 207 314 224 319 227 324 228 330 233 329 236 332 240 334 247 336 249 333 249 328 265 329 268 319 287 325 293 321 292 320 296 320 287 299 275 277 273 262 277 237 281 232 293 223 305 223 317 216 346 213 340H186L182 349 179 352 177 361 176 355 173 352 173 347 168 344 161 342 145 343 141 339 138 339 133 334 131 343 121 347 120 353 115 355 112 360 101 364 98 284 89 254 77 242 47 215 36 174 55 119 64 86Z"/>
+ </g>
+ <g id="llama" fill="#df0012">
+  <path id="llama-superior" pathLength="1000" d="M94 13Q95 11 96.5 13V105C96 144 78 153 58 176C39 198 50 224 78 242Q83 247 78 245C44 228 25 205 25 158C25 113 58 92 76 70C90 54 93 36 94 13Z"/>
+  <path id="llama-inferior" pathLength="1000" d="M10.5 130Q13 120 14 130C15 207 37 228 73 244C100 255 100 277 100 365L98 369 96 365C96 321 91 307 65 301C25 292 11 271 10.5 210Z"/>
+ </g>
+ <path id="cruz" pathLength="1000" fill="#201519" stroke="none" d="M109 361V136.5H41L48 128H109V61L116 53V128H187L179 136.5H116V356Z"/>
+ <g id="figura-superior" fill="url(#piel)">
+  <path id="perfil-superior" pathLength="1000" d="M215 89Q210 93 207 101L209 105 205 110 200 120 205 121 204 126 208 128 206 131 209 134 208 139Q213 143 228 133L223 142 223 152 251 143 260 122 242 96Z"/>
+  <path id="ceja-superior" fill="#221619" stroke="none" d="M206 107Q218 99 226 105Q211 103 212 115L213 124Q208 121 210 109L205 112Z"/>
+  <path id="cabello-superior" fill="#ffe000" d="M237 101Q235 114 227 123L232 119Q231 134 250 138L257 133 268 143 270 139 267 135 265 136 254 128 262 114Z"/>
+  <path id="oreja-superior" fill="#ffac00" d="M238 110Q233 128 248 133L253 120Q244 117 238 110Z"/>
+  <path fill="none" d="M247 130Q241 126 242 118L249 122 247 126"/>
+  <g id="chullo">
+   <path id="gorro" pathLength="1000" fill="#00873e" d="M213 86Q220 70 241 76Q270 82 268 112L267 125 257 120 231 96Z"/>
+   <path fill="#ffeb00" d="M237 75Q239 85 258 94L256 85Q267 96 264 97Q247 93 237 75Z"/>
+   <path fill="#db0016" d="M217 81L225 76 230 80 227 83 232 87 235 84 239 89 237 92 241 96 245 93 250 98 247 101 252 105 255 102 259 107 260 110 267 106 268 114 260 119 231 94Z"/>
+   <path fill="#ffdf00" d="M211 93L214 84Q227 83 244 101L261 114Q258 125 255 129L269 138 267 144 253 136Q252 131 257 118Q249 116 237 103Q228 92 211 93Z"/>
+   <path fill="#ffdf00" d="M260 117Q266 119 268 115Q268 125 275 126Q269 129 259 123Z"/><circle cx="275" cy="127" r="2" fill="#ffdc00"/>
+  </g>
+ </g>
+ <g id="figura-derecha">
+  <path id="cabello-rayado" pathLength="1000" fill="url(#rayado)" d="M225 177Q212 164 222 151L230 143 235 144 240 140 245 142 250 139 254 142 260 141 264 144 269 144 271 148 276 148 278 152 283 152 286 156 290 157 292 161 297 165 297 169 301 173 301 178 304 183Q298 199 273 195L240 185Z"/>
+  <path id="cuello" fill="#23191a" d="M225 177L247 184 263 216Q260 243 217 266Q243 236 225 177Z"/>
+  <path id="rostro-derecho" pathLength="1000" fill="url(#piel)" d="M230 215L230 200Q227 181 237 181L240 183 244 171Q251 166 263 173Q280 186 273 200L264 218Q262 234 222 256Q237 232 230 215Z"/>
+  <path fill="#23191a" stroke="none" d="M225 177Q247 181 244 188L239 197 243 200Q232 199 240 191Q245 186 226 180ZM246 194Q248 180 257 190Q262 199 269 184Q266 195 260 196Q251 187 246 194Z"/>
+  <path fill="none" stroke-width="1.4" d="M259 194Q264 208 251 210Q253 217 245 218M230 214Q239 221 247 221M221 256Q242 241 263 221"/>
+ </g>
+ <g id="figura-izquierda">
+  <path id="cabello-izquierdo" pathLength="1000" fill="#241918" d="M169 167Q169 153 184 159C226 169 187 220 197 246Q202 261 223 251L214 266 174 263C185 234 167 221 159 204Q148 183 161 166Q166 159 169 167Z"/>
+  <path id="rostro-izquierdo" pathLength="1000" fill="url(#piel)" d="M172 170Q172 181 166 193L168 208Q175 218 186 220Q196 220 198 204L196 191C191 182 178 182 172 170Z"/>
+  <path fill="#211618" stroke="none" d="M166 199Q171 203 179 198L182 206 185 205 183 197Q194 194 196 189L198 199 194 194 186 198 187 206 182 208 178 201Q171 206 166 202Z"/>
+  <path fill="url(#rayado)" stroke-width="1" d="M190 220Q186 245 195 256Q179 251 185 225Z"/>
+ </g>
+ <g id="brazos" fill="url(#piel)">
+  <path id="abrazo-exterior" pathLength="1000" d="M95 212C105 247 136 268 162 269L198 265 228 259 256 231Q255 239 251 242Q253 246 246 251Q248 257 239 263Q239 267 234 272C210 296 194 292 176 289Q169 291 163 287C135 284 101 256 95 212Z"/>
+  <path id="abrazo-interior" pathLength="1000" d="M158 269L162 269Q158 255 169 251Q168 237 176 234Q181 233 181 251C188 264 209 263 224 254Q246 240 262 223Q259 235 245 244L220 266Q213 264 204 270L186 280C177 277 158 292 156 273Z"/>
+  <path id="dedos" fill="none" stroke-width="1.35" d="M220 266Q234 260 251 243M220 271Q236 263 246 251M224 274L239 263"/>
+ </g>
+</g>
+<g id="reflejos" fill="none" stroke="#fffbea" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#halo)" pointer-events="none">
+ <path id="luz-cruz" class="destello" pathLength="1000" stroke-dasharray="0 1100" d="M109 361V136.5H41L48 128H109V61L116 53V128H187L179 136.5H116V356Z"/>
+ <path id="luz-llama-superior" class="destello" style="--inicio:1.2s" pathLength="1000" stroke-dasharray="0 1100" d="M94 13Q95 11 96.5 13V105C96 144 78 153 58 176C39 198 50 224 78 242Q83 247 78 245C44 228 25 205 25 158C25 113 58 92 76 70C90 54 93 36 94 13Z"/>
+ <path id="luz-llama-inferior" class="destello" style="--inicio:2s" pathLength="1000" stroke-dasharray="0 1100" d="M10.5 130Q13 120 14 130C15 207 37 228 73 244C100 255 100 277 100 365L98 369 96 365C96 321 91 307 65 301C25 292 11 271 10.5 210Z"/>
+ <path id="luz-mapa" class="destello" style="--inicio:3s" pathLength="1000" stroke-dasharray="0 1100" d="M51 66L57 67 62 66 66 68 68 67 69 71 78 69 84 62 96 55 102 53 106 50 109 50 118 41 123 38 126 39 130 36 134 37 137 35 141 36 144 34 147 37 151 33 150 39 152 44 148 51 149 56 151 59 149 62 152 65 149 69 151 72 150 75 154 79 153 82 158 85 159 90 165 91 168 95 172 96 172 99 177 103 184 104 188 105 191 102 199 108 206 106 220 120 226 152 249 181 273 198 311 201 317 200 313 207 314 224 319 227 324 228 330 233 329 236 332 240 334 247 336 249 333 249 328 265 329 268 319 287 325 293 321 292 320 296 320 287 299 275 277 273 262 277 237 281 232 293 223 305 223 317 216 346 213 340H186L182 349 179 352 177 361 176 355 173 352 173 347 168 344 161 342 145 343 141 339 138 339 133 334 131 343 121 347 120 353 115 355 112 360 101 364 98 284 89 254 77 242 47 215 36 174 55 119 64 86Z"/>
+ <path id="luz-gorro" class="destello" style="--inicio:4s" pathLength="1000" stroke-dasharray="0 1100" d="M213 86Q220 70 241 76Q270 82 268 112L267 125 257 120 231 96Z"/>
+ <path id="luz-cabello-rayado" class="destello" style="--inicio:4.5s" pathLength="1000" stroke-dasharray="0 1100" d="M225 177Q212 164 222 151L230 143 235 144 240 140 245 142 250 139 254 142 260 141 264 144 269 144 271 148 276 148 278 152 283 152 286 156 290 157 292 161 297 165 297 169 301 173 301 178 304 183Q298 199 273 195L240 185Z"/>
+ <path id="luz-rostro-derecho" class="destello" style="--inicio:5s" pathLength="1000" stroke-dasharray="0 1100" d="M230 215L230 200Q227 181 237 181L240 183 244 171Q251 166 263 173Q280 186 273 200L264 218Q262 234 222 256Q237 232 230 215Z"/>
+ <path id="luz-rostro-izquierdo" class="destello" style="--inicio:5.5s" pathLength="1000" stroke-dasharray="0 1100" d="M172 170Q172 181 166 193L168 208Q175 218 186 220Q196 220 198 204L196 191C191 182 178 182 172 170Z"/>
+ <path id="luz-abrazo-exterior" class="destello" style="--inicio:6s" pathLength="1000" stroke-dasharray="0 1100" d="M95 212C105 247 136 268 162 269L198 265 228 259 256 231Q255 239 251 242Q253 246 246 251Q248 257 239 263Q239 267 234 272C210 296 194 292 176 289Q169 291 163 287C135 284 101 256 95 212Z"/>
+</g>
+</svg>

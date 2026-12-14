@@ -58,18 +58,25 @@ export function InicioSistema({ rol, nombre, entidades, documentos, consulta, fi
   return (
     <main className="inicio-sistema">
       <div className="inicio-cabecera">
-        <div><h1>{esJefe ? `Buenos días, ${nombre.split(' ')[0]}` : 'Tus entregas, en orden'}</h1><p>{esJefe ? 'Revisa lo urgente y quién debe resolverlo.' : 'Estas son tus instituciones y las próximas acciones asignadas.'}</p></div>
+        <div><h1>{esJefe ? `Buenos días ${nombre.split(' ')[0]}` : 'Tus entregas, en orden'}</h1><p>{esJefe ? 'Revisa lo urgente y quién debe resolverlo.' : 'Estas son tus instituciones y las próximas acciones asignadas.'}</p></div>
         <span className="inicio-fecha"><CalendarDays size={15} />{new Intl.DateTimeFormat('es-BO', { timeZone: 'America/La_Paz', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())}</span>
       </div>
 
-      <div className="acciones-inicio">
+      {esJefe ? <nav className="accesos-gestion" aria-label="Accesos de gestión">
+        <button className="acceso-gestion-territorio" onClick={() => alNavegar('territorio')}><MapPin /><span>Territorio</span></button>
+        <button className="acceso-gestion-expedientes" onClick={() => alNavegar('expedientes')}><FileSearch /><span>Expedientes</span></button>
+        <button className="acceso-gestion-trazabilidad" onClick={() => alNavegar('trazabilidad')}><FileText /><span>Trazabilidad</span></button>
+        <button className="acceso-gestion-usuarios" onClick={() => alNavegar('usuarios')}><UsersRound /><span>Usuarios</span></button>
+        <button className="acceso-gestion-informes" onClick={() => alNavegar('informes')}><CalendarDays /><span>Informes</span></button>
+        <button className="acceso-gestion-estadisticas" onClick={() => alNavegar('estadisticas')}><Building2 /><span>Estadísticas</span></button>
+      </nav> : <div className="acciones-inicio">
         <button className="accion-inicio-principal" onClick={() => alNavegar('territorio')}><MapPin size={17} /> Explorar territorio <ArrowRight size={15} /></button>
         <button className="accion-inicio-secundaria" onClick={() => alNavegar('expedientes')}><FileSearch size={16} /> Ver expedientes</button>
-        {!esJefe && <button className="accion-inicio-secundaria accion-subir-rapido" onClick={() => {
+        <button className="accion-inicio-secundaria accion-subir-rapido" onClick={() => {
           const tarea = tareasUsuario.find((documento) => !documento.archivo)
           if (tarea) alSubirDocumento(tarea)
-        }}><UploadCloud size={16} /> Subir documento</button>}
-      </div>
+        }}><UploadCloud size={16} /> Subir documento</button>
+      </div>}
 
       {esJefe ? <section className="indicadores-resumen" aria-label="Indicadores de expedientes">
         <button className={`indicador-resumen indicador-rojo ${estadoActivo === 'vencido' ? 'indicador-seleccionado' : ''}`} onClick={() => setEstadoActivo(estadoActivo === 'vencido' ? 'todos' : 'vencido')}><span><Clock3 size={17} /></span><strong>{entregasVencidas.length}</strong><small>Entregas vencidas</small></button>
@@ -82,10 +89,10 @@ export function InicioSistema({ rol, nombre, entidades, documentos, consulta, fi
         <div><strong>{new Set(tareasUsuario.map((documento) => documento.entidadId)).size}</strong><span>Instituciones asignadas</span></div>
       </section>}
 
-      <div className="inicio-contenido">
+      <div className={`inicio-contenido ${esJefe ? 'inicio-contenido-jefe' : ''}`}>
         <section className="tabla-pendientes">
           <div className="tabla-pendientes-cabecera"><div><h2>{esJefe ? 'Pendientes que requieren atención' : 'Lo que te toca entregar'}</h2><p>{esJefe ? 'Responsables y plazos de las instituciones asignadas.' : 'Ordenado por fecha límite y estado de revisión.'}</p></div><button onClick={() => alNavegar('expedientes')}>Ver todo <ArrowRight size={14} /></button></div>
-          <div className="tabla-inicio-scroll"><table><thead><tr><th>Institución</th><th>Categoría documental</th><th>Encargado</th><th>Plazo</th><th>Estado</th><th /></tr></thead><tbody>
+          <div className="tabla-inicio-scroll"><table><thead><tr><th>Institución</th><th>Categoría documental</th><th>Encargado</th><th>Plazo</th><th>Entrega</th><th>Revisión</th><th /></tr></thead><tbody>
             {tareasUsuario.slice(0, 8).map((documento) => {
               const entidad = entidadesPorId.get(documento.entidadId)
               const estadoEntrega = calcularEstadoEntrega(documento)
@@ -94,26 +101,22 @@ export function InicioSistema({ rol, nombre, entidades, documentos, consulta, fi
                 <td>{documento.nombre}{documento.esEjemplo && <small className="etiqueta-ejemplo">Ejemplo precargado</small>}</td>
                 <td><span className="responsable-fila"><i>{documento.responsable.slice(0, 1)}</i>{documento.responsable}</span></td>
                 <td>{mostrarFecha(documento.fechaLimite)}</td>
-                <td><span className={`estado-tabla estado-${estadoEntrega}`}>{etiquetaEstadoEntrega[estadoEntrega]}</span><small className="estado-revision-tabla">{etiquetaEstadoRevision[documento.estadoRevision]}</small></td>
+                <td className={`celda-estado-entrega entrega-${estadoEntrega}`}><span>{etiquetaEstadoEntrega[estadoEntrega]}</span></td>
+                <td className={`celda-estado-revision revision-${documento.estadoRevision}`}><span>{etiquetaEstadoRevision[documento.estadoRevision]}</span></td>
                 <td><button className="accion-fila-tabla" onClick={(e) => { e.stopPropagation(); documento.archivo ? alAbrirDocumento(documento) : alSubirDocumento(documento) }} aria-label={documento.archivo ? `Revisar ${documento.nombre}` : `Subir ${documento.nombre}`}>{documento.archivo ? <ArrowRight size={15} /> : <UploadCloud size={15} />}</button></td>
               </tr>
             })}
-            {tareasUsuario.length === 0 && <tr><td colSpan={6} className="vacio-tabla">No hay expedientes para los criterios seleccionados.</td></tr>}
+            {tareasUsuario.length === 0 && <tr><td colSpan={7} className="vacio-tabla">No hay expedientes para los criterios seleccionados.</td></tr>}
           </tbody></table></div>
         </section>
-        <aside className="inicio-atajos">
-          <h2>{esJefe ? 'Accesos de gestión' : 'Tus instituciones'}</h2>
-          {esJefe ? <>
-            <button className="atajo-trazabilidad" onClick={() => alNavegar('trazabilidad')}><span className="atajo-icono"><FileText size={21} /></span><span><strong>Trazabilidad</strong><small>Actividad y versiones</small></span><ArrowRight size={17} /></button>
-            <button className="atajo-usuarios" onClick={() => alNavegar('usuarios')}><span className="atajo-icono"><UsersRound size={21} /></span><span><strong>Usuarios y asignaciones</strong><small>Encargados y plazos</small></span><ArrowRight size={17} /></button>
-            <button className="atajo-informes" onClick={() => alNavegar('informes')}><span className="atajo-icono"><FileSearch size={21} /></span><span><strong>Informes oficiales</strong><small>Impresión y consulta</small></span><ArrowRight size={17} /></button>
-            <button className="atajo-estadisticas" onClick={() => alNavegar('estadisticas')}><span className="atajo-icono"><Building2 size={21} /></span><span><strong>Estadísticas</strong><small>Avance del inventario</small></span><ArrowRight size={17} /></button>
-          </> : [...new Set(tareasUsuario.map((documento) => documento.entidadId))].slice(0, 4).map((id) => {
+        {!esJefe && <aside className="inicio-atajos">
+          <h2>Tus instituciones</h2>
+          {[...new Set(tareasUsuario.map((documento) => documento.entidadId))].slice(0, 4).map((id) => {
             const entidad = entidadesPorId.get(id)
             return entidad ? <button key={id} onClick={() => alAbrirEntidad(entidad)}><span className="atajo-icono"><Building2 size={16} /></span><span><strong>{entidad.nombre}</strong><small>{entidad.ciudad} · {entidad.categoria}</small></span><ArrowRight size={14} /></button> : null
           })}
           <div className="aviso-inicio"><Bell size={15} /><span><strong>Revisa las observaciones</strong><small>Las correcciones y respuestas quedan en el historial.</small></span></div>
-        </aside>
+        </aside>}
       </div>
     </main>
   )

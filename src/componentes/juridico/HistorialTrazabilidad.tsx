@@ -52,7 +52,7 @@ export function HistorialTrazabilidad({ eventos }: Props) {
         <div className="fila-auditoria fila-auditoria-titulos"><span>EVENTO / DOCUMENTO</span><span>USUARIO Y ROL</span><span>FECHA Y HORA</span><span>ESTADO / HUELLA DIGITAL</span></div>
         {eventosFiltrados.map((evento) => (
           <div className="fila-auditoria" key={evento.id}>
-            <div className="auditoria-accion"><span className={`accion-auditoria ${colorAccion[evento.accion]}`}>{evento.accion}</span><strong>{evento.detalle}</strong></div>
+            <div className={`auditoria-accion ${colorAccion[evento.accion]}`}><span className="accion-auditoria">{evento.accion}</span><strong>{evento.detalle}</strong></div>
             <div className="auditoria-usuario"><span className="avatar-auditoria">{evento.usuario.slice(0, 1)}</span><div><strong>{evento.usuario}</strong><small>{evento.rol === 'JEFE' ? 'Administrador' : 'Encargado distrital'}</small></div></div>
             <div className="auditoria-fecha"><strong>{evento.fecha}</strong><small>{evento.hora} BOT</small></div>
             <div className="auditoria-hash"><strong>{evento.estado}</strong><small>id-demo: {evento.hash.replace(/^sha256:\s*/, '')}</small></div>
