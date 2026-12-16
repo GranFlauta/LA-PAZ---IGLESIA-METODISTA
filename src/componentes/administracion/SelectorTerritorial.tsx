@@ -27,7 +27,7 @@ export function SelectorTerritorial({ distrito, alCambiarDistrito, entidades, en
         {entidades.map((entidad) => (
           <button key={entidad.id} className={`fila-entidad ${entidadActiva?.id === entidad.id ? 'activa' : ''}`} onClick={() => alSeleccionar(entidad)}>
             <span className="punto-entidad"><MapPin size={14} /></span>
-            <span className="entidad-textos"><strong>{entidad.nombre}</strong><small>{entidad.ciudad} <span>·</span> {entidad.distritoEclesiastico ?? 'Distrito pendiente'} <span>·</span> {entidad.categoria}</small></span>
+            <span className="entidad-textos"><strong>{entidad.nombre}</strong><small>{entidad.ciudad} <span>·</span> {entidad.distritoEclesiastico ?? 'Distrito pendiente'}</small></span>
             <span className="indicador-fila" />
           </button>
         ))}

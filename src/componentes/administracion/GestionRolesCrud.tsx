@@ -39,11 +39,11 @@ export function GestionRolesCrud({ usuarios, entidades, alGuardar, alAlternar, a
         <div className="fila-usuario fila-usuario-titulos"><span>ENCARGADO</span><span>DISTRITO / PREDIO</span><span>TAREA DOCUMENTAL</span><span>FECHA LÍMITE</span><span>ESTADO</span><span /></div>
         {filtrados.map((usuario) => (
           <div className="fila-usuario" key={usuario.id}>
-            <div className="usuario-celda"><span className="avatar-usuario"><UserRound size={15} /></span><span><strong>{usuario.nombre}</strong><small>{usuario.correo}</small></span></div>
-            <div className="distrito-celda"><strong>{usuario.distrito}</strong><small>{usuario.entidad}</small></div>
-            <div className="tarea-celda"><span>{usuario.tarea}</span><small><Shield size={11} /> {usuario.rol}</small></div>
-            <div className="fecha-celda">{new Date(`${usuario.fechaLimite}T12:00:00`).toLocaleDateString('es-BO', { day: '2-digit', month: 'short', year: 'numeric' })}</div>
-            <span className={`usuario-estado ${usuario.activo ? 'usuario-activo' : 'usuario-inactivo'}`}><i />{usuario.activo ? 'Activo' : 'Inactivo'}</span>
+            <div className="usuario-celda" data-etiqueta="ENCARGADO"><span className="avatar-usuario"><UserRound size={15} /></span><span><strong>{usuario.nombre}</strong><small>{usuario.correo}</small></span></div>
+            <div className="distrito-celda" data-etiqueta="DISTRITO / PREDIO"><strong>{usuario.distrito}</strong><small>{usuario.entidad}</small></div>
+            <div className="tarea-celda" data-etiqueta="TAREA DOCUMENTAL"><span>{usuario.tarea}</span><small><Shield size={11} /> {usuario.rol}</small></div>
+            <div className="fecha-celda" data-etiqueta="FECHA LÍMITE">{new Date(`${usuario.fechaLimite}T12:00:00`).toLocaleDateString('es-BO', { day: '2-digit', month: 'short', year: 'numeric' })}</div>
+            <span className={`usuario-estado ${usuario.activo ? 'usuario-activo' : 'usuario-inactivo'}`} data-etiqueta="ESTADO"><i />{usuario.activo ? 'Activo' : 'Inactivo'}</span>
             <button className="boton-icono boton-accion-usuario" onClick={() => setFormulario({ ...usuario })} aria-label={`Editar ${usuario.nombre}`}><MoreHorizontal size={18} /></button>
           </div>
         ))}

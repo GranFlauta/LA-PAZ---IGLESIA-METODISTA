@@ -46,6 +46,8 @@ export function BarraSuperiorInstitucional({
 }: Props) {
   const [mostrarFiltros, setMostrarFiltros] = useState(false)
   const [busquedaAbierta, setBusquedaAbierta] = useState(false)
+  const [buscarInstitucionFiltro, setBuscarInstitucionFiltro] = useState('')
+  const [buscarDocumentoFiltro, setBuscarDocumentoFiltro] = useState('')
   const entidadesPorId = useMemo(() => new Map(entidades.map((entidad) => [entidad.id, entidad])), [entidades])
   const texto = consulta.trim()
   const coincidenciasEntidades = useMemo(() => buscarEntidades(entidades, documentos, filtros, texto).slice(0, 5), [entidades, documentos, filtros, texto])
@@ -55,6 +57,8 @@ export function BarraSuperiorInstitucional({
   const departamentos = Array.from(new Set(entidades.map(departamentoDe).filter(Boolean))).sort()
   const ciudades = Array.from(new Set(entidades.map((entidad) => entidad.ciudad))).sort()
   const distritos = Array.from(new Set(entidades.map((entidad) => entidad.distritoEclesiastico).filter((distrito): distrito is string => Boolean(distrito)))).sort()
+  const institucionesFiltradas = entidades.filter((entidad) => `${entidad.nombre} ${entidad.ciudad}`.toLocaleLowerCase('es').includes(buscarInstitucionFiltro.toLocaleLowerCase('es')))
+  const tiposDocumentalesFiltrados = tiposDocumentoFiltro.filter((tipo) => tipo.toLocaleLowerCase('es').includes(buscarDocumentoFiltro.toLocaleLowerCase('es')))
   const ruta = pagina === 'territorio' && entidadActiva ? ['Territorio', entidadActiva.ciudad, entidadActiva.nombre] : ['Inicio', titulosPagina[pagina]]
 
   function cambiarFiltro<K extends keyof FiltrosSistema>(campo: K, valor: FiltrosSistema[K]) {
@@ -80,7 +84,7 @@ export function BarraSuperiorInstitucional({
       <div className="barra-principal">
         <div className="barra-ruta">
           <button className="boton-menu-movil" onClick={alAlternarMenu} aria-label="Abrir navegación"><Menu size={21} /></button>
-          {pagina !== 'inicio' && <button className="boton-volver-ruta" onClick={alVolver} aria-label="Volver a la página anterior"><ArrowLeft size={19} /></button>}
+          {pagina !== 'inicio' && <button className="boton-volver-ruta" onClick={alVolver} aria-label="Volver a la página anterior"><ArrowLeft size={19} /><span className="boton-volver-texto">ATRÁS</span></button>}
           <nav className="migas-pan" aria-label="Ruta de navegación">
             {ruta.map((parte, indice) => <span key={`${parte}-${indice}`} className={indice === ruta.length - 1 ? 'miga-actual' : ''}>{indice > 0 && <ChevronRight size={15} />}{parte}</span>)}
           </nav>
@@ -127,10 +131,24 @@ export function BarraSuperiorInstitucional({
         {mostrarFiltros && <div className="filtros-globales" id="filtros-busqueda" aria-label="Filtros de búsqueda">
           <label>FECHA DESDE<input type="date" value={filtros.desde} onChange={(evento) => cambiarFiltro('desde', evento.target.value)} /></label>
           <label>FECHA HASTA<input type="date" value={filtros.hasta} onChange={(evento) => cambiarFiltro('hasta', evento.target.value)} /></label>
-          <label>TIPO DOCUMENTAL<select value={filtros.tipoDocumento} onChange={(evento) => cambiarFiltro('tipoDocumento', evento.target.value)}><option value="">Todos</option>{tiposDocumentoFiltro.map((tipo) => <option key={tipo}>{tipo}</option>)}</select></label>
+          <fieldset className="filtro-opciones filtro-opciones-documento">
+            <legend>TIPO DOCUMENTAL</legend>
+            <input className="buscador-opciones-filtro" value={buscarDocumentoFiltro} onChange={(evento) => setBuscarDocumentoFiltro(evento.target.value)} placeholder="Buscar documento" aria-label="Buscar tipo documental" />
+            <div className="lista-opciones-filtro">
+              <label><input type="checkbox" checked={!filtros.tipoDocumento} onChange={() => cambiarFiltro('tipoDocumento', '')} />TODOS</label>
+              {tiposDocumentalesFiltrados.map((tipo) => <label key={tipo}><input type="checkbox" checked={filtros.tipoDocumento === tipo} onChange={() => cambiarFiltro('tipoDocumento', filtros.tipoDocumento === tipo ? '' : tipo)} />{tipo}</label>)}
+            </div>
+          </fieldset>
           <label>DEPARTAMENTO<select value={filtros.departamento} onChange={(evento) => cambiarFiltro('departamento', evento.target.value)}><option value="">Todos</option>{departamentos.map((departamento) => <option key={departamento}>{departamento}</option>)}</select></label>
           <label>CIUDAD<select value={filtros.ciudad} onChange={(evento) => cambiarFiltro('ciudad', evento.target.value)}><option value="">Todas</option>{ciudades.map((ciudad) => <option key={ciudad}>{ciudad}</option>)}</select></label>
-          <label>INSTITUCIÓN<select value={filtros.institucionId} onChange={(evento) => cambiarFiltro('institucionId', evento.target.value)}><option value="">Todas</option>{entidades.map((entidad) => <option key={entidad.id} value={entidad.id}>{entidad.nombre} · {entidad.ciudad}</option>)}</select></label>
+          <fieldset className="filtro-opciones filtro-opciones-institucion">
+            <legend>INSTITUCIÓN</legend>
+            <input className="buscador-opciones-filtro" value={buscarInstitucionFiltro} onChange={(evento) => setBuscarInstitucionFiltro(evento.target.value)} placeholder="Buscar institución" aria-label="Buscar institución" />
+            <div className="lista-opciones-filtro">
+              <label><input type="checkbox" checked={!filtros.institucionId} onChange={() => cambiarFiltro('institucionId', '')} />TODAS</label>
+              {institucionesFiltradas.map((entidad) => <label key={entidad.id}><input type="checkbox" checked={filtros.institucionId === entidad.id} onChange={() => cambiarFiltro('institucionId', filtros.institucionId === entidad.id ? '' : entidad.id)} />{entidad.nombre} · {entidad.ciudad}</label>)}
+            </div>
+          </fieldset>
           <label>CATEGORÍA<select value={filtros.tipoInstitucion} onChange={(evento) => cambiarFiltro('tipoInstitucion', evento.target.value)}><option value="">Todas</option>{tiposInstitucionFiltro.map((tipo) => <option key={tipo}>{tipo}</option>)}</select></label>
           <label>RESPONSABLE<select value={filtros.responsable} onChange={(evento) => cambiarFiltro('responsable', evento.target.value)}><option value="">Todos</option>{usuarios.map((usuario) => <option key={usuario.id} value={usuario.nombre}>{usuario.nombre}</option>)}</select></label>
           <label>DISTRITO ECLESIÁSTICO<select value={filtros.distrito} onChange={(evento) => cambiarFiltro('distrito', evento.target.value)}><option value="">Todos</option>{distritos.map((distrito) => <option key={distrito}>{distrito}</option>)}</select></label>

@@ -97,13 +97,13 @@ export function InicioSistema({ rol, nombre, entidades, documentos, consulta, fi
               const entidad = entidadesPorId.get(documento.entidadId)
               const estadoEntrega = calcularEstadoEntrega(documento)
               return <tr key={documento.id} onClick={() => alAbrirDocumento(documento)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && alAbrirDocumento(documento)}>
-                <td><strong>{entidad?.nombre ?? 'Institución sin nombre'}</strong><small><MapPin size={11} />{entidad?.ciudad ?? 'La Paz'}{entidad?.verificarGrafia ? ' · Verificar grafía' : ''}</small></td>
-                <td>{documento.nombre}{documento.esEjemplo && <small className="etiqueta-ejemplo">Ejemplo precargado</small>}</td>
-                <td><span className="responsable-fila"><i>{documento.responsable.slice(0, 1)}</i>{documento.responsable}</span></td>
-                <td>{mostrarFecha(documento.fechaLimite)}</td>
-                <td className={`celda-estado-entrega entrega-${estadoEntrega}`}><span>{etiquetaEstadoEntrega[estadoEntrega]}</span></td>
-                <td className={`celda-estado-revision revision-${documento.estadoRevision}`}><span>{etiquetaEstadoRevision[documento.estadoRevision]}</span></td>
-                <td><button className="accion-fila-tabla" onClick={(e) => { e.stopPropagation(); documento.archivo ? alAbrirDocumento(documento) : alSubirDocumento(documento) }} aria-label={documento.archivo ? `Revisar ${documento.nombre}` : `Subir ${documento.nombre}`}>{documento.archivo ? <ArrowRight size={15} /> : <UploadCloud size={15} />}</button></td>
+                <td data-etiqueta="INSTITUCIÓN"><strong>{entidad?.nombre ?? 'Institución sin nombre'}</strong><small><MapPin size={11} />{entidad?.ciudad ?? 'La Paz'}{entidad?.verificarGrafia ? ' · Verificar grafía' : ''}</small></td>
+                <td data-etiqueta="DOCUMENTO">{documento.nombre}{documento.esEjemplo && <small className="etiqueta-ejemplo">Ejemplo precargado</small>}</td>
+                <td data-etiqueta="ENCARGADO"><span className="responsable-fila"><i>{documento.responsable.slice(0, 1)}</i>{documento.responsable}</span></td>
+                <td data-etiqueta="PLAZO">{mostrarFecha(documento.fechaLimite)}</td>
+                <td data-etiqueta="ENTREGA" className={`celda-estado-entrega entrega-${estadoEntrega}`}><span>{etiquetaEstadoEntrega[estadoEntrega]}</span></td>
+                <td data-etiqueta="REVISIÓN" className={`celda-estado-revision revision-${documento.estadoRevision}`}><span>{etiquetaEstadoRevision[documento.estadoRevision]}</span></td>
+                <td data-etiqueta="ACCIÓN"><button className="accion-fila-tabla" onClick={(e) => { e.stopPropagation(); documento.archivo ? alAbrirDocumento(documento) : alSubirDocumento(documento) }} aria-label={documento.archivo ? `Revisar ${documento.nombre}` : `Subir ${documento.nombre}`}>{documento.archivo ? <ArrowRight size={15} /> : <UploadCloud size={15} />}</button></td>
               </tr>
             })}
             {tareasUsuario.length === 0 && <tr><td colSpan={7} className="vacio-tabla">No hay expedientes para los criterios seleccionados.</td></tr>}

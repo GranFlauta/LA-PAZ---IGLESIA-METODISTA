@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ArrowUpRight, BadgeCheck, Building2, ChevronRight, Clock3, FileText, FolderClosed, History, MapPinned, ShieldAlert, UsersRound } from 'lucide-react'
+import { ArrowUpRight, BadgeCheck, Building2, ChevronRight, Clock3, FileText, History, MapPinned, ShieldAlert, UsersRound } from 'lucide-react'
 import { SelectorTerritorial } from '../administracion/SelectorTerritorial'
 import { GestionRolesCrud } from '../administracion/GestionRolesCrud'
 import { HistorialTrazabilidad } from './HistorialTrazabilidad'
@@ -71,7 +71,6 @@ export function PanelExpedienteJuridico(props: Props) {
             <SemaforoTareasMoodle documentos={props.documentos} alAbrirDocumento={props.alAbrirDocumento} alSubirDocumento={pedirArchivo} />
             <input ref={inputArchivo} type="file" accept="image/*,.pdf" className="entrada-archivo-oculta" onChange={alElegirArchivo} />
             <p className="nota-carga"><BadgeCheck size={12} /> Cada entrega conserva fecha, versión y responsable</p>
-            <div className="carpetas-juridicas"><span><FolderClosed size={13} /> Categorías del expediente</span><div>{props.documentos.map((documento) => <button key={documento.id} onClick={() => props.alAbrirDocumento(documento)}>{documento.nombre}<ChevronRight size={12} /></button>)}</div></div>
             <div className="panel-asignacion"><span className="asignacion-icono"><Clock3 size={14} /></span><span><strong>Responsable distrital</strong><small>{responsable ? `${responsable.nombre} · ${responsable.distrito}` : 'Sin encargado asignado'}</small></span>{responsable && <span className="avatar-asignacion">{responsable.nombre.split(' ').map((parte) => parte[0]).slice(0, 2).join('')}</span>}</div>
           </div>
         </>

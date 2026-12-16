@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
-import { ArrowRight, BarChart3, Building2, ChevronDown, ChevronUp, FileText, History, Printer, ShieldCheck, UsersRound } from 'lucide-react'
+import { ArrowRight, BarChart3, Building2, ChevronDown, ChevronUp, FileText, History, PanelRightClose, PanelRightOpen, Printer, ShieldCheck, UsersRound } from 'lucide-react'
 import { entidadesLaPaz } from './datos/territoriosBolivia'
 import { inventarioInstitucionalLaPaz } from './datos/inventarioInstitucional'
 import { categoriasDocumentales, documentosIniciales } from './datos/expedientesJuridicos'
@@ -98,6 +98,7 @@ export function Aplicacion() {
   const [distritoAnterior, setDistritoAnterior] = useState('Todos los distritos')
   const [entidad, setEntidad] = useState<EntidadTerritorial | null>(() => entidades.find((item) => item.id === 'hospital-metodista-la-paz') ?? entidadesLaPaz[1])
   const [detalleAbierto, setDetalleAbierto] = useState(false)
+  const [panelTerritorioVisible, setPanelTerritorioVisible] = useState(true)
   const [fichaMovilExpandida, setFichaMovilExpandida] = useState(false)
   const [vistaPanel, setVistaPanel] = useState<VistaPanel>('expediente')
   const [menuCompacto, setMenuCompacto] = useState(false)
@@ -169,6 +170,7 @@ export function Aplicacion() {
     setEntidad(seleccionada)
     setDistrito(seleccionada.distritoEclesiastico ?? 'Todos los distritos')
     setDetalleAbierto(true)
+    setPanelTerritorioVisible(true)
     setFichaMovilExpandida(true)
     setVistaPanel('expediente')
   }
@@ -369,23 +371,28 @@ export function Aplicacion() {
         alNavegar={setPagina}
         alSubirDocumento={pedirCarga}
       />}
-      {pagina === 'territorio' && <section className={`territorio-vista ${detalleAbierto && entidad ? 'territorio-con-seleccion' : ''}`}>
+      {pagina === 'territorio' && <section className={`territorio-vista ${detalleAbierto && entidad ? 'territorio-con-seleccion' : ''} ${panelTerritorioVisible ? '' : 'territorio-panel-oculto'}`}>
         <div className="territorio-mapa">
           <Suspense fallback={<IndicadorCargaIEMB clase="mapa-espera-chunk" />}>
             <MapaOrbital3D entidades={ubicacionesFiltradas} entidadActiva={detalleAbierto ? entidad : null} tono={tono} panelAbierto={false} alSeleccionar={seleccionarEntidad} />
           </Suspense>
           <div className="territorio-barra-mapa">
             <div className="territorio-contexto"><strong>{detalleAbierto && entidad ? entidad.nombre : 'La Paz · Bolivia'}</strong><span>{detalleAbierto && entidad ? `${entidad.ciudad} · ${entidad.categoria}` : `${ubicacionesFiltradas.length} ubicaciones · Inventario 2024 y demostración`}</span></div>
+            <button className="boton-panel-territorial" onClick={() => setPanelTerritorioVisible((visible) => !visible)} aria-expanded={panelTerritorioVisible} aria-label={`${panelTerritorioVisible ? 'Ocultar' : 'Mostrar'} ${detalleAbierto ? 'ficha de institución' : 'directorio'}`}>
+              {panelTerritorioVisible ? <PanelRightClose size={18} /> : <PanelRightOpen size={18} />}
+              <span>{panelTerritorioVisible ? 'OCULTAR' : 'VER'} {detalleAbierto ? 'FICHA' : 'DIRECTORIO'}</span>
+            </button>
           </div>
           {detalleAbierto && entidad && <button className="boton-abrir-maqueta" onClick={() => setMaquetaAbierta(true)}><Building2 size={18} /> EXPLORAR MAQUETA 3D</button>}
         </div>
-        {!detalleAbierto && <aside className="directorio-sobre-mapa"><h2>Selecciona una institución</h2><p>Elige un marcador o busca por nombre para abrir su ficha y documentos.</p><div>{entidadesFiltradas.slice(0, 6).map((institucion) => <button key={institucion.id} onClick={() => seleccionarEntidad(institucion)}><span><Building2 size={18} /></span><strong>{institucion.nombre}</strong><small>{institucion.ciudad} · {institucion.categoria}</small><ArrowRight size={17} /></button>)}</div><button className="directorio-ver-todos" onClick={() => setPagina('expedientes')}>VER TODOS LOS EXPEDIENTES <ArrowRight size={16} /></button></aside>}
-        {detalleAbierto && entidad && <section className={`territorio-ficha ${fichaMovilExpandida ? 'ficha-movil-expandida' : ''}`}>
+        {!detalleAbierto && panelTerritorioVisible && <aside className="directorio-sobre-mapa"><h2>Selecciona una institución</h2><p>Elige un marcador o busca por nombre para abrir su ficha y documentos.</p><div>{entidadesFiltradas.slice(0, 6).map((institucion) => <button key={institucion.id} onClick={() => seleccionarEntidad(institucion)}><span><Building2 size={18} /></span><strong>{institucion.nombre}</strong><small>{institucion.ciudad} · {institucion.categoria}</small><ArrowRight size={17} /></button>)}</div><button className="directorio-ver-todos" onClick={() => setPagina('expedientes')}>VER TODOS LOS EXPEDIENTES <ArrowRight size={16} /></button></aside>}
+        {detalleAbierto && entidad && panelTerritorioVisible && <section className={`territorio-ficha ${fichaMovilExpandida ? 'ficha-movil-expandida' : ''}`}>
           <div className="ficha-movil-cabecera">
             <button className="ficha-movil-resumen" onClick={() => setFichaMovilExpandida((actual) => !actual)} aria-expanded={fichaMovilExpandida}>
               <span><strong>{entidad.nombre}</strong><small>{entidad.ciudad} · {entidad.categoria}</small></span>
               {fichaMovilExpandida ? <ChevronDown size={22} /> : <ChevronUp size={22} />}
             </button>
+            <button className="boton-cerrar-ficha" onClick={() => setPanelTerritorioVisible(false)} aria-label="Ocultar ficha de institución"><PanelRightClose size={20} /></button>
             <nav className="ficha-movil-pestanas" aria-label="Secciones de la institución">
               <button className={vistaPanel === 'expediente' ? 'activa' : ''} onClick={() => { setVistaPanel('expediente'); setFichaMovilExpandida(true) }}><FileText size={19} /><span>Expediente</span></button>
               <button className={vistaPanel === 'auditoria' ? 'activa' : ''} onClick={() => { setVistaPanel('auditoria'); setFichaMovilExpandida(true) }}><History size={19} /><span>Movimientos</span></button>
