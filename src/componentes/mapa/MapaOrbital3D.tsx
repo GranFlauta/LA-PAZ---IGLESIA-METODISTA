@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import maplibregl, { type Map as MapaLibre } from 'maplibre-gl'
 import { Compass, Layers3, LocateFixed } from 'lucide-react'
-import mapaLaPaz from '../../../RECURSOS/LA-PAZ-MAPA.png'
+import mapaBolivia from '../../../RECURSOS/BOLIVIA-MAPA.png'
 import { IndicadorCargaIEMB } from '../administracion/IndicadorCargaIEMB'
 import type { EntidadTerritorial, TonoAtmosfera } from '../../tipos/modelosSistema'
 
@@ -13,10 +13,23 @@ interface Props {
   panelAbierto?: boolean
 }
 
+interface MarcadorMapa {
+  id: string
+  marcador: maplibregl.Marker
+  elemento: HTMLButtonElement
+}
+
+const limitesMapaBolivia = {
+  oeste: -69.65,
+  este: -57.45,
+  norte: -9.67,
+  sur: -22.9,
+}
+
 export function MapaOrbital3D({ entidades, entidadActiva, tono, alSeleccionar, panelAbierto = false }: Props) {
   const contenedor = useRef<HTMLDivElement>(null)
   const mapa = useRef<MapaLibre | null>(null)
-  const marcadores = useRef<maplibregl.Marker[]>([])
+  const marcadores = useRef<MarcadorMapa[]>([])
   const callbackSeleccion = useRef(alSeleccionar)
   const entidadActivaRef = useRef(entidadActiva)
   const [disponibilidad, setDisponibilidad] = useState<'cargando' | 'externo' | 'local'>('cargando')
@@ -33,11 +46,15 @@ export function MapaOrbital3D({ entidades, entidadActiva, tono, alSeleccionar, p
       setDisponibilidad('local')
       return
     }
+    const estilosMapa = [
+      'https://tiles.openfreemap.org/styles/liberty',
+      'https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json',
+    ]
     let instancia: MapaLibre
     try {
       instancia = new maplibregl.Map({
         container: contenedor.current,
-        style: 'https://tiles.openfreemap.org/styles/liberty',
+        style: estilosMapa[0],
         center: [-64.7, -17.5],
         zoom: 4.25,
         pitch: 48,
@@ -56,54 +73,61 @@ export function MapaOrbital3D({ entidades, entidadActiva, tono, alSeleccionar, p
     mapa.current = instancia
     instancia.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right')
     let descartado = false
+    let estiloActual = 0
+    let inicioMapaHecho = false
     let tiempoLimite: number
-    const usarMapaLocal = () => {
-      if (descartado) return
-      descartado = true
-      window.clearTimeout(tiempoLimite)
-      setEstiloListo(false)
-      setDisponibilidad('local')
+    const mostrarMapaLocal = () => {
+      if (descartado || inicioMapaHecho) return
+      marcadores.current.forEach(({ marcador }) => marcador.remove())
+      marcadores.current = []
       if (mapa.current === instancia) mapa.current = null
       instancia.remove()
+      setEstiloListo(false)
+      setDisponibilidad('local')
     }
-    tiempoLimite = window.setTimeout(() => {
-      if (!instancia.isStyleLoaded() || !instancia.areTilesLoaded()) usarMapaLocal()
-    }, 3500)
-    instancia.on('load', () => {
+    const intentarEstiloAlternativo = () => {
       if (descartado) return
+      window.clearTimeout(tiempoLimite)
+      if (estiloActual === 0) {
+        estiloActual = 1
+        instancia.setStyle(estilosMapa[estiloActual])
+        tiempoLimite = window.setTimeout(mostrarMapaLocal, 6000)
+        return
+      }
+      mostrarMapaLocal()
+    }
+    tiempoLimite = window.setTimeout(intentarEstiloAlternativo, 5000)
+    const alCargarMapa = () => {
+      if (descartado || inicioMapaHecho) return
+      inicioMapaHecho = true
       window.clearTimeout(tiempoLimite)
       setDisponibilidad('externo')
       setEstiloListo(true)
-      tiempoLimite = window.setTimeout(() => {
-        if (!instancia.areTilesLoaded()) usarMapaLocal()
-      }, 3500)
       instancia.resize()
-      instancia.on('idle', () => {
-        window.clearTimeout(tiempoLimite)
-        setDisponibilidad('externo')
-      })
       const activa = entidadActivaRef.current
       if (activa && tieneCoordenadas(activa)) {
         setVueloEnCurso(true)
         instancia.flyTo({
           center: [activa.longitud, activa.latitud],
-          zoom: 15.8,
-          pitch: 62,
+          zoom: 14.5,
+          pitch: 55,
           bearing: -18,
-          duration: 2600,
+          duration: 1700,
           offset: panelAbierto ? [-175, 0] : [0, 0],
           essential: true,
         })
       }
-    })
+    }
+    instancia.on('style.load', alCargarMapa)
+    instancia.on('load', alCargarMapa)
     instancia.on('moveend', () => setVueloEnCurso(false))
     instancia.on('error', () => {
-      if (!instancia.isStyleLoaded()) usarMapaLocal()
+      if (!inicioMapaHecho && estiloActual === 0) intentarEstiloAlternativo()
     })
     return () => {
       descartado = true
       window.clearTimeout(tiempoLimite)
-      marcadores.current.forEach((marcador) => marcador.remove())
+      marcadores.current.forEach(({ marcador }) => marcador.remove())
       instancia.remove()
       mapa.current = null
     }
@@ -113,8 +137,8 @@ export function MapaOrbital3D({ entidades, entidadActiva, tono, alSeleccionar, p
 
   useEffect(() => {
     const instancia = mapa.current
-    if (!instancia || !estiloListo || !instancia.isStyleLoaded()) return
-    marcadores.current.forEach((marcador) => marcador.remove())
+    if (!instancia || !estiloListo) return
+    marcadores.current.forEach(({ marcador }) => marcador.remove())
     marcadores.current = entidades.filter(tieneCoordenadas).map((entidad, indice) => {
       const elemento = document.createElement('button')
       elemento.type = 'button'
@@ -122,23 +146,30 @@ export function MapaOrbital3D({ entidades, entidadActiva, tono, alSeleccionar, p
       elemento.setAttribute('aria-label', `Abrir ${entidad.nombre}`)
       elemento.innerHTML = `<span class="marcador-anillo"></span><span class="marcador-numero">${String(indice + 1).padStart(2, '0')}</span>`
       elemento.addEventListener('click', () => callbackSeleccion.current(entidad))
-      return new maplibregl.Marker({ element: elemento, anchor: 'center' }).setLngLat([entidad.longitud, entidad.latitud]).addTo(instancia)
+      const marcador = new maplibregl.Marker({ element: elemento, anchor: 'center' }).setLngLat([entidad.longitud, entidad.latitud]).addTo(instancia)
+      return { id: entidad.id, marcador, elemento }
     })
     return () => {
-      marcadores.current.forEach((marcador) => marcador.remove())
+      marcadores.current.forEach(({ marcador }) => marcador.remove())
       marcadores.current = []
     }
-  }, [entidades, entidadActiva, estiloListo])
+  }, [entidades, estiloListo])
+
+  useEffect(() => {
+    marcadores.current.forEach(({ id, elemento }) => {
+      elemento.classList.toggle('marcador-activo', id === entidadActiva?.id)
+    })
+  }, [entidadActiva])
 
   useEffect(() => {
     if (!mapa.current || !entidadActiva || !tieneCoordenadas(entidadActiva)) return
     setVueloEnCurso(true)
     mapa.current.flyTo({
       center: [entidadActiva.longitud, entidadActiva.latitud],
-      zoom: 15.8,
-      pitch: 62,
+      zoom: 14.5,
+      pitch: 55,
       bearing: -18,
-      duration: 2600,
+      duration: 1700,
       offset: panelAbierto ? [-175, 0] : [0, 0],
       essential: true,
     })
@@ -152,7 +183,24 @@ export function MapaOrbital3D({ entidades, entidadActiva, tono, alSeleccionar, p
 
   return (
     <div className={`mapa-capa mapa-${disponibilidad}`}>
-      <div className="mapa-fallback" aria-label="Mapa local de referencia de La Paz"><img src={mapaLaPaz} alt="" /><span>La Paz · mapa provincial de referencia</span></div>
+      <div className="mapa-fallback" aria-label="Mapa local de referencia de Bolivia">
+        <div className="mapa-fallback-lamina">
+          <img src={mapaBolivia} alt="" />
+          {entidades.filter(tieneCoordenadas).map((entidad, indice) => {
+            const x = ((entidad.longitud - limitesMapaBolivia.oeste) / (limitesMapaBolivia.este - limitesMapaBolivia.oeste)) * 100
+            const y = ((limitesMapaBolivia.norte - entidad.latitud) / (limitesMapaBolivia.norte - limitesMapaBolivia.sur)) * 100
+            return <button
+              key={entidad.id}
+              type="button"
+              className={`marcador-mapa marcador-local ${entidadActiva?.id === entidad.id ? 'marcador-activo' : ''}`}
+              style={{ left: `${x}%`, top: `${y}%` }}
+              aria-label={`Abrir ${entidad.nombre}`}
+              onClick={() => callbackSeleccion.current(entidad)}
+            ><span className="marcador-anillo" /><span className="marcador-numero">{String(indice + 1).padStart(2, '0')}</span></button>
+          })}
+        </div>
+        <span>Bolivia · mapa de referencia</span>
+      </div>
       <div className="mapa-lienzo" ref={contenedor} />
       <div className="mapa-velo" aria-hidden="true" />
       {disponibilidad === 'cargando' && <IndicadorCargaIEMB clase="indicador-cargando-mapa" />}

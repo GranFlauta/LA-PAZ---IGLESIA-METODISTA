@@ -1,4 +1,4 @@
-import logoIemb from '../../../RECURSOS/IEMB-LOGOTIPO.svg'
+import logoIemb from '../../../RECURSOS/IEMB_vector.svg'
 
 interface Props {
   clase?: string

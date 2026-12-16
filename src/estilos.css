@@ -634,7 +634,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .navegacion-portada button { min-height: 34px; display: flex; align-items: center; gap: 7px; padding: 0 11px; border: 0; border-radius: 6px; color: #dce4d9; background: transparent; cursor: pointer; font-size: 10px; }
 .navegacion-portada button:hover, .navegacion-portada button.activo { color: #f6f7f1; background: rgba(255,255,255,.12); }
 .emblema-portada { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 17px; padding: 90px 28px; text-align: center; transition: transform .65s cubic-bezier(.2,.8,.2,1), opacity .4s ease; }
-.logo-destello { position: relative; width: clamp(240px, 28vw, 390px); aspect-ratio: 347 / 381; display: grid; place-items: center; }
+.logo-destello { position: relative; width: clamp(240px, 28vw, 390px); aspect-ratio: 1274 / 1235; display: grid; place-items: center; }
 .iemb-logotipo-animado { display: block; width: 100%; height: 100%; object-fit: contain; }
 .marca-capa-svg, .marca-destello-diagonal { position: absolute; inset: 0; display: block; pointer-events: none; }
 .marca-capa-svg svg { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -865,8 +865,11 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .acciones-vistas { display: flex; gap: 6px; }
 .acciones-vistas button { display: flex; align-items: center; gap: 5px; padding: 7px; border: 1px solid rgba(194,214,139,.24); border-radius: 5px; color: #d5e1b5; background: rgba(183,206,120,.08); cursor: pointer; font-size: 8px; white-space: nowrap; }
 .acciones-vistas button:hover { background: rgba(183,206,120,.15); }
-.mapa-fallback { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; background: radial-gradient(ellipse at 55% 40%, #37493e, #182520 70%); }
-.mapa-fallback img { width: min(72%, 570px); height: min(82%, 620px); object-fit: contain; opacity: .82; filter: drop-shadow(0 18px 32px rgba(0,0,0,.25)); }
+.mapa-fallback { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; background: radial-gradient(ellipse at 55% 40%, #37493e, #182520 70%); }
+.mapa-fallback-lamina { position: relative; width: min(72%, 570px); aspect-ratio: 2370 / 2672; max-height: 82%; }
+.mapa-fallback-lamina img { display: block; width: 100%; height: 100%; object-fit: contain; opacity: .82; filter: drop-shadow(0 18px 32px rgba(0,0,0,.25)); }
+.marcador-local { position: absolute; z-index: 2; margin: -16px 0 0 -16px; }
+.marcador-local:hover, .marcador-local.marcador-activo { transform: scale(1.19); }
 .mapa-fallback > span { position: absolute; right: 17px; bottom: 15px; color: rgba(240,244,232,.68); font-size: 8px; letter-spacing: .04em; }
 .mapa-externo .mapa-fallback { display: none; }
 .mapa-cargando .mapa-lienzo, .mapa-local .mapa-lienzo { visibility: hidden; }
@@ -1622,7 +1625,6 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .marca-app > span:last-child { white-space: nowrap; }
 .marca-app strong { color: var(--ui-texto); font-size: 15px; font-weight: 700; text-transform: uppercase; }
 .marca-app small { color: var(--ui-secundario); font-size: 12px; text-transform: uppercase; }
-.tema-oscuro .marca-app .logo-marca-app > img { filter: grayscale(1) brightness(0) invert(.78); }
 .navegacion-principal {
   position: static;
   left: auto;
@@ -2161,7 +2163,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .directorio-ver-todos { min-height: 42px; display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding: 0 9px; border: 1px solid var(--ui-borde); border-radius: 4px; color: var(--ui-rojo); background: var(--ui-superficie); font-size: 12px; font-weight: 700; cursor: pointer; }
 .directorio-ver-todos:hover { background: var(--ui-rojo-suave); }
 .territorio-mapa .mapa-fallback { background: radial-gradient(ellipse at 55% 40%, #4b5851, #202725 70%); }
-.territorio-mapa .mapa-fallback img { width: min(62%, 720px); height: min(80%, 700px); object-fit: contain; opacity: .9; }
+.territorio-mapa .mapa-fallback-lamina { width: min(62%, 720px); max-height: 80%; }
+.territorio-mapa .mapa-fallback-lamina img { opacity: .9; }
 .mapa-externo .mapa-fallback { display: none; }
 .mapa-cargando .mapa-lienzo, .mapa-local .mapa-lienzo { visibility: hidden; }
 .mapa-externo .mapa-lienzo { visibility: visible; }

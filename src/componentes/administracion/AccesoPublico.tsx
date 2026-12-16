@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { ArrowDownLeft, ArrowRight, Eye, EyeOff, MapPinned, ShieldCheck } from 'lucide-react'
 import hotelOscuro from '../../../RECURSOS/hotel-john-wesley-frontal-dark.svg'
 import hotelClaro from '../../../RECURSOS/hotel-john-wesley-frontal-light.svg'
@@ -22,6 +22,10 @@ interface Props {
 }
 
 export function AccesoPublico({ entidades, entidadActiva, alSeleccionarEntidad, tema, tono, alIngresar, alCambiarTema }: Props) {
+  const entidadesConUbicacion = useMemo(
+    () => entidades.filter((entidad) => typeof entidad.latitud === 'number' && typeof entidad.longitud === 'number'),
+    [entidades],
+  )
   const [modo, setModo] = useState<'portada' | 'explorar'>('portada')
   const [usuario, setUsuario] = useState('')
   const [clave, setClave] = useState('')
@@ -89,7 +93,7 @@ export function AccesoPublico({ entidades, entidadActiva, alSeleccionarEntidad, 
         </div>
         <div className={`explorador-publico ${modo === 'explorar' ? 'explorador-visible' : ''}`}>
           {modo === 'explorar' && <Suspense fallback={<IndicadorCargaIEMB clase="carga-chunk-mapa" />}>
-            <MapaOrbital3D entidades={entidades.filter((entidad) => entidad.latitud !== undefined && entidad.longitud !== undefined)} entidadActiva={entidadActiva} tono={tono} alSeleccionar={alSeleccionarEntidad} />
+            <MapaOrbital3D entidades={entidadesConUbicacion} entidadActiva={entidadActiva} tono={tono} alSeleccionar={alSeleccionarEntidad} />
           </Suspense>}
           <div className="mapa-publico-cabecera"><span>EXPLORACIÓN PÚBLICA</span><strong>La Paz · Bolivia</strong></div>
           {entidadActiva && <div className="ficha-publica"><MapPinned size={16} /><span><strong>{entidadActiva.nombre}</strong><small>{entidadActiva.ciudad} · {entidadActiva.direccion}{entidadActiva.ubicacionAproximada ? ' · Ubicación aproximada de demostración' : ''}</small></span><i>INVENTARIO</i></div>}
